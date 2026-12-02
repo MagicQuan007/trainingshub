@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase, type Activity } from "./supabase";
+import YearGoalCard from "./YearGoal";
 import { dayLabel, duration, isRun, km, pace, TYPE_LABEL, weekStart } from "./format";
 
 const WEEKS = 8;
@@ -55,6 +56,8 @@ export default function Dashboard({ refreshKey, onImport, syncing }: Props) {
   return (
     <>
       {error && <div className="notice error">{error}</div>}
+
+      <YearGoalCard refreshKey={refreshKey} />
 
       <section className="stats">
         <Stat label="Diese Woche" value={`${km(current.km * 1000)} km`} sub={`${current.runs} Läufe · Load ${current.load}`} />

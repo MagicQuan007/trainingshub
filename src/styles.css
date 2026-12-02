@@ -561,3 +561,17 @@ main { display: grid; gap: 16px; }
 .meal.kids .meal-name { color: #f5a524; }
 .today-meals li.addon { color: var(--muted); font-size: 13px; }
 .lap-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+/* Jahresziel */
+.goal-progress { position: relative; overflow: visible; }
+.goal-progress > div { background: var(--run); }
+.goal-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--text); border-radius: 1px; transform: translateX(-1px); }
+.goal-ok { color: var(--ok); }
+.goal-behind { color: #f5a524; }
+.goal-table td { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.goal-table tr.goal-current td { background: var(--surface-2); }
+.goal-bar { position: relative; height: 8px; }
+.goal-bar-plan { position: absolute; inset: 0 auto 0 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; }
+.goal-bar-ist { position: absolute; inset: 1px auto 1px 0; background: var(--run); border-radius: 4px; }
+.goal-notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; }
+.splits.goal-table td:nth-child(4), .splits.goal-table th:nth-child(4) { display: table-cell; }
