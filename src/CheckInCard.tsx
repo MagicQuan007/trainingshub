@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { callFunction, supabase } from "./supabase";
-import { DEFAULT_SETTINGS, type CoachSettings } from "./coach";
+import { DEFAULT_SETTINGS, mergeSettings, type CoachSettings, type IntervalsAthlete } from "./coach";
 import { toIntervalsText, type PlannedWorkout } from "./workout";
 import {
   ITEMS, LEVEL_TEXT, adjustWorkout, computeScore, recommend,
@@ -29,9 +29,9 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
   const load = useCallback(async () => {
     const [c, st] = await Promise.all([
       supabase.from("checkins").select("*").eq("date", today).maybeSingle(),
-      supabase.from("user_settings").select("coach").maybeSingle(),
+      supabase.from("user_settings").select("coach,intervals_athlete").maybeSingle(),
     ]);
-    setSettings({ ...DEFAULT_SETTINGS, ...((st.data?.coach as Partial<CoachSettings>) ?? {}) });
+    setSettings(mergeSettings(st.data?.intervals_athlete as IntervalsAthlete | null, st.data?.coach as Partial<CoachSettings> | null));
     if (c.data) {
       const ci = c.data as CheckIn;
       setExisting(ci);

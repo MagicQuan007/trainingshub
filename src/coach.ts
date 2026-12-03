@@ -20,7 +20,7 @@ export type CoachSettings = {
 };
 
 /** Startwerte aus Garmin (LTHR 173, Prognose 5 km 19:12 / HM 1:33:33) – im Coach-Tab anpassbar */
-export const DEFAULT_SETTINGS: CoachSettings = {
+export const MERLIN_SETTINGS: CoachSettings = {
   lt1Hr: 155,
   lt2Hr: 173,
   lt1Pace: 305, // 5:05
@@ -28,6 +28,31 @@ export const DEFAULT_SETTINGS: CoachSettings = {
   vo2Pace: 230, // 3:50
   model: "hybrid",
 };
+
+/** Aktive Startwerte (je Athlet, siehe setCoachProfile) */
+export let DEFAULT_SETTINGS: CoachSettings = MERLIN_SETTINGS;
+
+/** Werte, die der Sync aus Intervals übernimmt (dort meist von Garmin) */
+export type IntervalsAthlete = { lthr?: number | null; max_hr?: number | null; threshold_pace_ms?: number | null };
+
+/**
+ * Startwerte → Garmin/Intervals-Werte → eigene Anpassungen im Coach-Tab.
+ * LT1 wird aus der LTHR geschätzt (~90 %), Paces aus der Schwellenpace.
+ */
+export function mergeSettings(imported: IntervalsAthlete | null | undefined, saved: Partial<CoachSettings> | null | undefined): CoachSettings {
+  const base: CoachSettings = { ...DEFAULT_SETTINGS };
+  if (imported?.lthr) {
+    base.lt2Hr = Math.round(imported.lthr);
+    base.lt1Hr = Math.round(imported.lthr * 0.9);
+  }
+  if (imported?.threshold_pace_ms) {
+    const lt2 = Math.round(1000 / imported.threshold_pace_ms);
+    base.lt2Pace = lt2;
+    base.lt1Pace = Math.round(lt2 * 1.18);
+    base.vo2Pace = Math.round(lt2 * 0.9);
+  }
+  return { ...base, ...(saved ?? {}) };
+}
 
 /** Ziel-Intensitätsverteilung je Phase und Modell */
 export function targetTid(phase: PhaseKey, model: CoachSettings["model"]): [number, number, number] {
@@ -61,7 +86,9 @@ export function groupWarmup(eFrom: string, eTo: string) {
   ] });
 }
 
-export const RACES = [
+export type SeasonRace = { key: string; name: string; date: string; detail: string; primary: boolean };
+
+export const MERLIN_RACES: SeasonRace[] = [
   { key: "djk-gt-2026", name: "DJK Halbmarathon Gütersloh", date: "2026-10-25", detail: "21,1 km Straße, flach · Trail-&-Road-Cup #4 · Ziel 1:32:30", primary: false },
   { key: "xmas-cross-2026", name: "Weihnachts-Crosslauf Borgholzhausen", date: "2026-12-13", detail: "16 km Cross, hügelig · Cup #5 · Trainingswettkampf", primary: false },
   { key: "lipperreihe-2026", name: "Weihnachtslauf Lipperreihe", date: "2026-12-20", detail: "10 km · Oerlinghausen · 10-km-Test", primary: false },
@@ -69,6 +96,8 @@ export const RACES = [
   { key: "hermann", name: "Hermannslauf", date: "2027-04-25", detail: "31,1 km Trail · +510/−710 Hm · Ziel 2:20:00 · Cup-Finale", primary: true },
   { key: "rennsteig", name: "Rennsteiglauf Supermarathon", date: "2027-05-22", detail: "73,9 km · gut ins Ziel kommen", primary: false },
 ];
+
+export let RACES: SeasonRace[] = MERLIN_RACES;
 
 export type PhaseKey = "reset" | "base" | "build" | "specific" | "taper" | "race" | "recover" | "ultra";
 
@@ -93,11 +122,11 @@ export type PlanWeek = {
   race?: { name: string; km: number; notes: string; day?: number }; // Aufbau-Wettkampf (day: 0 = Mo … 6 = So, Standard So)
 };
 
-const W = (start: string, phase: PhaseKey, km: number, longKm: number, recovery = false, note?: string, race?: PlanWeek["race"]): PlanWeek =>
+export const W = (start: string, phase: PhaseKey, km: number, longKm: number, recovery = false, note?: string, race?: PlanWeek["race"]): PlanWeek =>
   ({ start, phase, km, longKm, recovery, note, race });
 
 /** Saisonplan: 3:1-Rhythmus, Peak ≈ 55 km, Tapering 2 Wochen */
-export const SEASON: PlanWeek[] = [
+export const MERLIN_SEASON: PlanWeek[] = [
   W("2026-10-12", "reset", 30, 14, true, "Laufende Woche: hohe Akutlast – Rest der Woche nur locker"),
   W("2026-10-19", "base", 34, 14, false, "Wiedereinstieg nach Pause, noch keine harten Einheiten außer Dienstag",
     { name: "DJK Halbmarathon Gütersloh", km: 21.1, notes: "Cup #4 · Ziel 1:32:30 (4:23/km), km 1–5 bei 4:26–4:28 anlaufen." }),
@@ -136,6 +165,54 @@ export const SEASON: PlanWeek[] = [
   W("2027-05-10", "ultra", 50, 24, false, "Back-to-back Sa/So"),
   W("2027-05-17", "race", 18, 74, false, "Sa: Rennsteiglauf"),
 ];
+
+export let SEASON: PlanWeek[] = MERLIN_SEASON;
+
+// ---------------------------------------------------------------- Wochenstruktur je Athlet
+
+export type WeekStyle = {
+  /** Lockere Rolle (Zwift) Mo abends + Do Mittag */
+  roller: boolean;
+  /** Dienstag Bahn mit der Laufgruppe (Einlaufen + Lauf-ABC, Wolf/Fuchs-Tempo) */
+  groupTrack: boolean;
+  strengthName: string;
+  strengthPerWeek: 1 | 2;
+  /** Hauptrennen: Ziel, Dauer, Renntempo-Spanne (m:ss) für Long-Run-Blöcke und Hügel-Tempo */
+  goalRace: { name: string; targetLabel: string; targetS: number; paceFrom: string; paceTo: string; trailPaceLabel: string };
+  /** Ab dieser Long-Run-Länge (Spezifisch) kommen Renntempo-Blöcke dazu */
+  raceBlockMinLongKm: number;
+  /** Zweite Qualitätseinheit (Samstag) erst ab diesem Wochenumfang */
+  secondQualityMinKm: number;
+  /** Wiederholungen 800 m in Basis (polarisiert) / Aufbau */
+  trackReps: number;
+  /** Mittwochslauf: Mindestlänge; entfällt, wenn weniger als `easySkipBelowKm` bis zum Wochensoll fehlen */
+  easyMinKm: number;
+  easySkipBelowKm: number;
+};
+
+export const MERLIN_STYLE: WeekStyle = {
+  roller: true,
+  groupTrack: true,
+  strengthName: "Kraft 6 Uhr",
+  strengthPerWeek: 2,
+  goalRace: { name: "Hermannslauf", targetLabel: "2:20:00", targetS: 8400, paceFrom: "4:40", paceTo: "4:25", trailPaceLabel: "4:30" },
+  raceBlockMinLongKm: 26,
+  secondQualityMinKm: 0,
+  trackReps: 8,
+  easyMinKm: 5,
+  easySkipBelowKm: -Infinity,
+};
+
+export let WEEK_STYLE: WeekStyle = MERLIN_STYLE;
+
+/** Schaltet Saison, Ziele, Startwerte und Wochenstruktur auf den eingeloggten Athleten um */
+export function setCoachProfile(p: { season: PlanWeek[]; races: SeasonRace[]; settings: CoachSettings; style: WeekStyle }) {
+  SEASON = p.season;
+  RACES = p.races;
+  DEFAULT_SETTINGS = p.settings;
+  WEEK_STYLE = p.style;
+  FALLBACK_PACE = p.settings.lt1Pace + 25;
+}
 
 export function weekFor(date: Date): PlanWeek | undefined {
   const d = ymd(date);
@@ -195,7 +272,7 @@ function rollerRide(date: string, when: string): Proposal {
 function strength(date: string, phase: PhaseKey, recovery: boolean): Proposal {
   // Wiedereinstieg nach Pause: bis Ende KW47 moderat, danach schwer
   if (date < "2026-11-23") return {
-    date, sport: "WeightTraining", name: "Kraft 6 Uhr – Wiedereinstieg", zone: "Kraft", structure: null,
+    date, sport: "WeightTraining", name: `${WEEK_STYLE.strengthName} – Wiedereinstieg`, zone: "Kraft", structure: null,
     description: "Wiedereinstieg: 2–3 Sätze × 8–10 Wdh., 2–3 Wdh. Reserve. Kniebeuge, Rumänisches Kreuzheben, Bulgarian Split Squat, Wadenheben einbeinig, Hüftbrücke, Rumpf.",
     notes: "Technik vor Last – ab KW48 schwer & wenige Wiederholungen.", distance_m: null, duration_s: 40 * 60,
   };
@@ -209,7 +286,7 @@ function strength(date: string, phase: PhaseKey, recovery: boolean): Proposal {
         ? "Bergab-spezifisch: exzentrische Kniebeugen (4 s ab), Bulgarian Split Squats, Drop Jumps 3×5, schwere Wadenarbeit."
         : "Erhaltung: 2 Sätze, moderat.";
   return {
-    date, sport: "WeightTraining", name: "Kraft 6 Uhr", zone: "Kraft", structure: null,
+    date, sport: "WeightTraining", name: WEEK_STYLE.strengthName, zone: "Kraft", structure: null,
     description: body, notes: "Schwer & wenige Wiederholungen verbessert die Laufökonomie (Eihara 2022).",
     distance_m: null, duration_s: 45 * 60,
   };
@@ -226,6 +303,14 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
   const d = (i: number) => ymd(addDays(parseYmd(week.start), i));
   const [eFrom, eTo] = easyRange(s);
   FALLBACK_PACE = s.lt1Pace + 25;
+  const style = WEEK_STYLE;
+  const goal = style.goalRace;
+  // Mit Laufgruppe: Einlaufen + Lauf-ABC; allein: 15 min einlaufen + 4 Steigerungen
+  const warmup = () => style.groupTrack ? groupWarmup(eFrom, eTo) : newSection("warmup", { steps: [
+    newStep({ minutes: 15, paceFrom: eFrom, paceTo: eTo }),
+    newStep({ minutes: 3, cue: "4 kurze Steigerungen" }),
+  ] });
+  const qName = (n: string) => (style.groupTrack ? `Bahn: ${n}` : `Intervalle: ${n}`);
   const out: Proposal[] = [];
   const { phase, recovery } = week;
   const kmOf = (pr?: Proposal) => (pr?.distance_m ?? 0) / 1000;
@@ -242,73 +327,75 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
         notes: "Gleichmäßig nach Gefühl, früh essen: 60–90 g KH/h.", distance_m: 73_900, duration_s: null });
       return out;
     }
-    out.push(run(d(1), "Bahn kurz: 5 × 400 m", "Z3", {
-      sections: [groupWarmup(eFrom, eTo),
+    out.push(run(d(1), style.groupTrack ? "Bahn kurz: 5 × 400 m" : "Kurz: 5 × 400 m", "Z3", {
+      sections: [warmup(),
         newSection("main", { repeat: 5, steps: [newStep({ kind: "distance", km: 0.4, paceFrom: p(s.vo2Pace) }), newStep({ minutes: 1, seconds: 30, cue: "Traben" })] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
-    }, "Mit der Gruppe, aber nur 5 Wiederholungen."));
+    }, style.groupTrack ? "Mit der Gruppe, aber nur 5 Wiederholungen." : "Nur 5 Wiederholungen – Beine wach machen, nicht ermüden."));
     out.push(run(d(3), "Locker + Steigerungen", "Z1", {
       sections: [newSection("main", { steps: [newStep({ minutes: 30, paceFrom: eFrom, paceTo: eTo })] }),
         newSection("main", { title: "Steigerungen", repeat: 4, steps: [newStep({ minutes: 0, seconds: 20, cue: "Steigern" }), newStep({ minutes: 1, cue: "Traben" })] })],
     }, ""));
     out.push(run(d(5), "Shakeout 20 min", "Z1", { sections: [newSection("main", { steps: [newStep({ minutes: 20, paceFrom: eFrom, paceTo: eTo })] })] }, ""));
-    out.push({ date: d(6), sport: "Run", name: "Hermannslauf", zone: "Z2", structure: null, description: null,
-      notes: "Ziel 2:20:00. Erste 10 km bewusst kontrolliert, bergab locker laufen lassen.", distance_m: 31_100, duration_s: 8400 });
+    out.push({ date: d(6), sport: "Run", name: goal.name, zone: "Z2", structure: null, description: null,
+      notes: `Ziel ${goal.targetLabel}. Erste 10 km bewusst kontrolliert, bergab locker laufen lassen.`, distance_m: 31_100, duration_s: goal.targetS });
     return out;
   }
 
   // Kraft Mo + Do
   if (phase !== "recover") {
     out.push(strength(d(0), phase, !!recovery));
-    if (!recovery && phase !== "taper") out.push(strength(d(3), phase, false));
+    if (style.strengthPerWeek === 2 && !recovery && phase !== "taper") out.push(strength(d(3), phase, false));
   }
 
   // Rolle (Zwift): Mo abends + Do Mittagspause, je 60 min locker – Grundlage ohne Laufbelastung
-  out.push(rollerRide(d(0), "abends"));
-  if (phase !== "taper") out.push(rollerRide(d(3), "Mittagspause"));
+  if (style.roller) {
+    out.push(rollerRide(d(0), "abends"));
+    if (phase !== "taper") out.push(rollerRide(d(3), "Mittagspause"));
+  }
 
   // Dienstag: Bahn mit Laufgruppe
   let tueKm = 0;
   if (phase === "reset" || phase === "recover") {
     // keine harte Einheit
   } else if (recovery) {
-    out.push(run(d(1), "Bahn kurz: 6 × 400 m", "Z3", {
-      sections: [groupWarmup(eFrom, eTo),
+    out.push(run(d(1), style.groupTrack ? "Bahn kurz: 6 × 400 m" : "Intervalle kurz: 6 × 400 m", "Z3", {
+      sections: [warmup(),
         newSection("main", { repeat: 6, steps: [newStep({ kind: "distance", km: 0.4, paceFrom: p(s.vo2Pace - 5), paceTo: p(s.vo2Pace + 5) }), newStep({ minutes: 1, seconds: 30, cue: "Traben" })] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
     }, "Entlastungswoche: kurz und knackig, nicht ausbelasten."));
     tueKm = 7;
   } else if (phase === "base" && hybrid) {
     const subReps = week.km < 45 ? 6 : 8;
-    out.push(run(d(1), `Bahn: ${subReps} × 800 m Sub-Schwelle`, "Z2", {
-      sections: [groupWarmup(eFrom, eTo),
+    out.push(run(d(1), qName(`${subReps} × 800 m Sub-Schwelle`), "Z2", {
+      sections: [warmup(),
         newSection("main", { repeat: subReps, steps: [
           newStep({ kind: "distance", km: 0.8, paceFrom: p(s.lt2Pace + 18), paceTo: p(s.lt2Pace + 8), cue: "Kontrolliert" }),
           newStep({ kind: "distance", km: 0.4, cue: "Traben", paceFrom: p(s.lt1Pace + 20) }),
         ] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
-    }, `Norwegisch: Wolf-Tempo passt (knapp unter Schwelle ${p(s.lt2Pace)}). Puls-Deckel ~${s.lt2Hr - 8} bpm – wenn er drüber geht, langsamer. Es soll sich „angenehm hart“ anfühlen, nie wie ein Rennen.`));
+    }, `Norwegisch: ${style.groupTrack ? "Wolf-Tempo passt " : ""}(knapp unter Schwelle ${p(s.lt2Pace)}). Puls-Deckel ~${s.lt2Hr - 8} bpm – wenn er drüber geht, langsamer. Es soll sich „angenehm hart“ anfühlen, nie wie ein Rennen.`));
     tueKm = 13;
   } else if (phase === "base" || phase === "build" || phase === "taper") {
-    const reps = phase === "taper" ? 6 : 8;
-    out.push(run(d(1), `Bahn: ${reps} × 800 m (Z3)`, "Z3", {
-      sections: [groupWarmup(eFrom, eTo),
+    const reps = phase === "taper" ? 6 : style.trackReps;
+    out.push(run(d(1), qName(`${reps} × 800 m (Z3)`), "Z3", {
+      sections: [warmup(),
         newSection("main", { repeat: reps, steps: [
           newStep({ kind: "distance", km: 0.8, paceFrom: p(s.lt2Pace - 8), paceTo: p(s.lt2Pace - 16), cue: "Hart" }),
           newStep({ kind: "distance", km: 0.4, cue: "Traben", paceFrom: p(s.lt1Pace + 20) }),
         ] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
-    }, `Mit der Laufgruppe. Wiederholungen schneller als deine Schwelle (${p(s.lt2Pace)}), also eher Fuchs-Tempo – sonst landet die Einheit in Z2 statt Z3. Pausen wirklich locker.`));
+    }, `${style.groupTrack ? "Mit der Laufgruppe. " : ""}Wiederholungen schneller als deine Schwelle (${p(s.lt2Pace)})${style.groupTrack ? ", also eher Fuchs-Tempo" : ""} – sonst landet die Einheit in Z2 statt Z3. Pausen wirklich locker.`));
     tueKm = 4 + reps * 1.2;
   } else if (phase === "specific") {
-    out.push(run(d(1), "Bahn: 5 × 1600 m (Z3)", "Z3", {
-      sections: [groupWarmup(eFrom, eTo),
-        newSection("main", { repeat: 5, steps: [
+    out.push(run(d(1), qName(`${style.groupTrack ? 5 : 4} × 1600 m (Z3)`), "Z3", {
+      sections: [warmup(),
+        newSection("main", { repeat: style.groupTrack ? 5 : 4, steps: [
           newStep({ kind: "distance", km: 1.6, paceFrom: p(s.lt2Pace - 5), paceTo: p(s.lt2Pace - 12), cue: "Hart" }),
           newStep({ minutes: 2, cue: "Traben" }),
         ] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
-    }, "Längere Wiederholungen knapp über der Schwelle – Hermannslauf-Härte."));
+    }, `Längere Wiederholungen knapp über der Schwelle – ${goal.name}-Härte.`));
     tueKm = 13;
   } else if (phase === "ultra") {
     out.push(run(d(1), "Locker + 6 Steigerungen", "Z1", {
@@ -320,13 +407,14 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
 
   // Samstag: zweite harte Einheit nur im Aufbau/Spezifisch (polarisiert: 2 × Z3/Woche)
   let satKm = 0;
+  const secondQuality = week.km >= style.secondQualityMinKm;
   if (week.race) {
     out.push(run(d((week.race.day ?? 6) - 1), "Shakeout 20 min + 3 Steigerungen", "Z1", {
       sections: [newSection("main", { steps: [newStep({ minutes: 20, paceFrom: eFrom, paceTo: eTo })] }),
         newSection("main", { title: "Steigerungen", repeat: 3, steps: [newStep({ minutes: 0, seconds: 20, cue: "Steigern" }), newStep({ minutes: 1, cue: "Traben" })] })],
     }, "Vor dem Wettkampf: nur Beine wach machen."));
     satKm = 4;
-  } else if (!recovery && phase === "base" && hybrid && !dropSecondHard && !week.note?.startsWith("Wiedereinstieg")) {
+  } else if (!recovery && phase === "base" && hybrid && secondQuality && !dropSecondHard && !week.note?.startsWith("Wiedereinstieg")) {
     const subSets = week.km < 46 ? 2 : 3;
     out.push(run(d(5), `Sub-Schwelle: ${subSets} × 10 min`, "Z2", {
       sections: [newSection("warmup", { steps: [newStep({ minutes: 15, paceFrom: eFrom, paceTo: eTo })] }),
@@ -337,20 +425,20 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
     }, `Gleichmäßig, Puls unter ~${s.lt2Hr - 8} bpm. Sprechen in kurzen Sätzen muss gehen.`));
     satKm = 12;
-  } else if (!recovery && phase === "build" && !dropSecondHard) {
+  } else if (!recovery && phase === "build" && secondQuality && !dropSecondHard) {
     out.push(run(d(5), "Bergsprints: 8 × 90 s", "Z3", {
       sections: [newSection("warmup", { steps: [newStep({ minutes: 15, paceFrom: eFrom, paceTo: eTo })] }),
         newSection("main", { title: "Bergauf", repeat: 8, steps: [newStep({ minutes: 1, seconds: 30, cue: "Bergauf hart" }), newStep({ minutes: 2, seconds: 30, cue: "Runter traben" })] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
     }, "Steiler Hang (6–10 %). Nach Gefühl hart (RPE 8/10), Pace ignorieren."));
     satKm = 11;
-  } else if (!recovery && phase === "specific" && !dropSecondHard) {
+  } else if (!recovery && phase === "specific" && secondQuality && !dropSecondHard) {
     out.push(run(d(5), "Hügel-Tempo + Bergab-Technik", "Z2", {
       sections: [newSection("warmup", { steps: [newStep({ minutes: 15, paceFrom: eFrom, paceTo: eTo })] }),
-        newSection("main", { title: "Renntempo wellig", repeat: 3, steps: [newStep({ minutes: 8, cue: "Renngefühl Hermannslauf" }), newStep({ minutes: 3, cue: "Locker" })] }),
+        newSection("main", { title: "Renntempo wellig", repeat: 3, steps: [newStep({ minutes: 8, cue: `Renngefühl ${goal.name}` }), newStep({ minutes: 3, cue: "Locker" })] }),
         newSection("main", { title: "Bergab", repeat: 4, steps: [newStep({ minutes: 1, cue: "Bergab zügig, kurze Schritte" }), newStep({ minutes: 2, cue: "Hoch gehen/traben" })] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] })],
-    }, "Welliges Gelände, idealerweise Teutoburger Wald. Renntempo nach Gefühl (Ziel-Ø 4:30/km auf Trail)."));
+    }, `Welliges Gelände, idealerweise Teutoburger Wald. Renntempo nach Gefühl (Ziel-Ø ${goal.trailPaceLabel}/km auf Trail).`));
     satKm = 13;
   } else if (phase === "ultra" && !recovery) {
     out.push(run(d(5), "Back-to-back Teil 1", "Z1", {
@@ -371,14 +459,14 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
   }
   // Sonntag: langer Lauf
   const longMin = Math.round((week.longKm * (s.lt1Pace + 35)) / 60 / 5) * 5;
-  const longSt: Structure = phase === "specific" && !recovery && week.longKm >= 26
+  const longSt: Structure = phase === "specific" && !recovery && week.longKm >= style.raceBlockMinLongKm
     ? { sections: [
         newSection("main", { steps: [newStep({ minutes: Math.max(30, longMin - 50), paceFrom: p(s.lt1Pace + 50), paceTo: p(s.lt1Pace + 20) })] }),
-        newSection("main", { title: "Renntempo-Block", repeat: 2, steps: [newStep({ minutes: 15, cue: "Renntempo", paceFrom: "4:40", paceTo: "4:25" }), newStep({ minutes: 5, cue: "Locker" })] }),
+        newSection("main", { title: "Renntempo-Block", repeat: 2, steps: [newStep({ minutes: 15, cue: "Renntempo", paceFrom: goal.paceFrom, paceTo: goal.paceTo }), newStep({ minutes: 5, cue: "Locker" })] }),
         newSection("cooldown", { steps: [newStep({ minutes: 10 })] }),
       ] }
     : { sections: [newSection("main", { steps: [newStep({ minutes: longMin, paceFrom: p(s.lt1Pace + 50), paceTo: p(s.lt1Pace + 20) })] })] };
-  if (!week.race) out.push(run(d(6), phase === "specific" ? `Trail-Longrun ${week.longKm} km` : `Langer Lauf ${week.longKm} km`, phase === "specific" && week.longKm >= 26 ? "Z2" : "Z1", longSt,
+  if (!week.race) out.push(run(d(6), phase === "specific" ? `Trail-Longrun ${week.longKm} km` : `Langer Lauf ${week.longKm} km`, phase === "specific" && week.longKm >= style.raceBlockMinLongKm ? "Z2" : "Z1", longSt,
     phase === "specific" ? "Trail mit Höhenmetern, bergab locker laufen lassen. Gels wie im Rennen testen." : "Konsequent Z1 – Gespräch muss möglich sein."));
 
   // Lockere Läufe füllen den Wochenumfang: Mittwoch immer, Samstag nur ohne Samstagseinheit
@@ -387,9 +475,11 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
   let rest = week.km - fixedKm;
   const satTaken = out.some((x) => x.date === d(5));
   const plan: [number, number][] = [];
-  const wedKm = Math.min(12, Math.max(5, rest));
-  plan.push([2, wedKm]);
-  rest -= wedKm;
+  if (rest >= style.easySkipBelowKm) {
+    const wedKm = Math.min(12, Math.max(style.easyMinKm, rest));
+    plan.push([2, wedKm]);
+    rest -= wedKm;
+  }
   if (!satTaken && rest >= 4) {
     const satEasy = Math.min(14, rest);
     plan.push([5, satEasy]);

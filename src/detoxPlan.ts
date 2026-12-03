@@ -4,6 +4,7 @@ import { addDays, parseYmd, ymd } from "./dates";
 import { DETOX_ID, DETOX_REV } from "./detox-recipes";
 import { DEFAULT_PROFILE, applyDetox, generatePlan, type MealPlan, type NutritionProfile } from "./nutrition";
 import type { PlannedWorkout } from "./workout";
+import { ACTIVE } from "./profile";
 
 const WEEKS = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"];
 const key = (ws: string) => `th.detox.${DETOX_ID}.r${DETOX_REV}.${ws}`;
@@ -36,6 +37,7 @@ export function ensureDetoxPlans(): Promise<boolean> {
 }
 
 async function run(): Promise<boolean> {
+  if (!ACTIVE.detox) return false;
   const today = ymd(new Date());
   let changed = false;
   let profile: NutritionProfile | null = null;

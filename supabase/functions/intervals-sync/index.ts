@@ -1,9 +1,6 @@
 // Holt Aktivitäten von Intervals.icu und speichert sie für den eingeloggten Nutzer.
 // Der Intervals-API-Key liegt ausschließlich als Supabase-Secret (INTERVALS_API_KEY).
-import { createClient } from "npm:@supabase/supabase-js@2";
-
-// Nur der App-Owner darf Intervals nutzen (Crew-Mitglieder haben eigene Logins)
-const OWNER_ID = "d3cb85e2-30e3-415d-9b7e-f03d49b53d78";
+import { resolveAthlete } from "../_shared/athlete.ts";
 
 const ALLOWED_ORIGINS = [
   "https://magicquan007.github.io",
@@ -34,24 +31,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
-  const apiKey = Deno.env.get("INTERVALS_API_KEY");
-  const athleteId = Deno.env.get("INTERVALS_ATHLETE_ID") ?? "0"; // 0 = Athlet des Keys
-  if (!apiKey) return json({ error: "INTERVALS_API_KEY ist in Supabase nicht gesetzt" }, 500, origin);
-
-  // Nutzer prüfen – nur eingeloggte Nutzer dürfen syncen
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Nicht eingeloggt" }, 401, origin);
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } },
-  );
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData.user) return json({ error: "Session ungültig" }, 401, origin);
-  if (userData.user.id !== OWNER_ID) return json({ error: "Keine Berechtigung" }, 403, origin);
-  const userId = userData.user.id;
+  // Nur freigeschaltete Hub-Athleten, jeder mit eigenem Intervals-Key
+  const ctx = await resolveAthlete(req);
+  if ("error" in ctx) return json({ error: ctx.error }, ctx.status, origin);
+  const { supabase, userId, apiKey, athleteId } = ctx;
 
   let days = 90;
   try {
@@ -137,8 +120,37 @@ Deno.serve(async (req) => {
     wellnessError = e instanceof Error ? e.message : String(e);
   }
 
+  // Leistungswerte (LTHR, HFmax, Schwellenpace) aus dem Intervals-Profil – kommen dort i. d. R. von Garmin
+  let zonesImported = false;
+  try {
+    const aRes = await fetch(`https://intervals.icu/api/v1/athlete/${athleteId}`, {
+      headers: { Authorization: "Basic " + btoa(`API_KEY:${apiKey}`) },
+    });
+    if (aRes.ok) {
+      // deno-lint-ignore no-explicit-any
+      const athlete: any = await aRes.json();
+      // deno-lint-ignore no-explicit-any
+      const run = (athlete?.sportSettings ?? []).find((s: any) => Array.isArray(s?.types) && s.types.includes("Run"));
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+      const imported = {
+        lthr: num(run?.lthr),
+        max_hr: num(run?.max_hr),
+        threshold_pace_ms: num(run?.threshold_pace),
+        resting_hr: num(athlete?.icu_resting_hr),
+        updated_at: new Date().toISOString(),
+      };
+      if (imported.lthr || imported.max_hr || imported.threshold_pace_ms) {
+        const { error } = await supabase.from("user_settings").upsert(
+          { user_id: userId, intervals_athlete: imported },
+          { onConflict: "user_id" },
+        );
+        zonesImported = !error;
+      }
+    }
+  } catch { /* optional */ }
+
   return json(
-    { synced: rows.length, wellness: wellnessCount, wellness_error: wellnessError, oldest: isoDate(oldest), newest: isoDate(newest) },
+    { zones_imported: zonesImported, synced: rows.length, wellness: wellnessCount, wellness_error: wellnessError, oldest: isoDate(oldest), newest: isoDate(newest) },
     200,
     origin,
   );

@@ -25,6 +25,21 @@ Alle geheimen Schlüssel liegen als **Supabase Secrets** oder **GitHub Secrets**
 **Supabase → Edge Functions → Secrets**
 - `INTERVALS_API_KEY` – aus Intervals.icu → Settings → Developer Settings
 
+## Weitere Athleten freischalten
+
+Jeder Athlet hat einen eigenen Login und sieht nur seine eigenen Daten (RLS). Welches Profil (Saison, Ziele, Wochenstruktur)
+jemand bekommt, steht in `src/profile.ts`; die Freischaltung in der Tabelle `hub_athletes`.
+
+1. Intervals.icu des Athleten → Settings → Developer Settings → API-Key erzeugen
+2. Supabase → Edge Functions → Secrets: Key als `INTERVALS_API_KEY_PARTNER` speichern
+3. Supabase → Authentication → Users → *Add user* (E-Mail + Passwort)
+4. Supabase → SQL Editor:
+   ```sql
+   insert into public.hub_athletes (user_id, profile, display_name, intervals_key_env)
+   select id, 'partner', 'Vorname', 'INTERVALS_API_KEY_PARTNER' from auth.users where email = 'mail@beispiel.de';
+   ```
+5. Einloggen → Sync: Aktivitäten, Wellness und LTHR/HFmax/Schwellenpace (aus Garmin via Intervals) kommen rein
+
 ## Deploy
 
 - Push auf `main` mit Änderungen in `src/` → Web-App wird automatisch neu veröffentlicht

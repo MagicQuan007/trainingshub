@@ -1,9 +1,6 @@
 // Spiegelt eine geplante Einheit in den Intervals.icu-Kalender (von dort → Garmin-Uhr).
 // Body: { action: "push" | "delete", id: "<planned_workouts.id | races.id>", kind?: "workout" | "race" }
-import { createClient } from "npm:@supabase/supabase-js@2";
-
-// Nur der App-Owner darf Intervals nutzen (Crew-Mitglieder haben eigene Logins)
-const OWNER_ID = "d3cb85e2-30e3-415d-9b7e-f03d49b53d78";
+import { resolveAthlete } from "../_shared/athlete.ts";
 
 const ALLOWED_ORIGINS = ["https://magicquan007.github.io", "http://localhost:5173"];
 
@@ -29,21 +26,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
-  const apiKey = Deno.env.get("INTERVALS_API_KEY");
-  const athleteId = Deno.env.get("INTERVALS_ATHLETE_ID") ?? "0";
-  if (!apiKey) return json({ error: "INTERVALS_API_KEY ist in Supabase nicht gesetzt" }, 500, origin);
-
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Nicht eingeloggt" }, 401, origin);
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } },
-  );
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData.user) return json({ error: "Session ungültig" }, 401, origin);
-  if (userData.user.id !== OWNER_ID) return json({ error: "Keine Berechtigung" }, 403, origin);
+  // Nur freigeschaltete Hub-Athleten, jeder mit eigenem Intervals-Key
+  const ctx = await resolveAthlete(req);
+  if ("error" in ctx) return json({ error: ctx.error }, ctx.status, origin);
+  const { supabase, apiKey, athleteId } = ctx;
 
   let body: { action?: string; id?: string; kind?: string };
   try {
