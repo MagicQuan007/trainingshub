@@ -4,7 +4,7 @@ import { addDays, isoWeek, parseYmd, ymd } from "./dates";
 import { duration, km } from "./format";
 import { loadFactorFromCheckins } from "./readiness";
 import {
-  DEFAULT_SETTINGS, PHASES, RACES, SEASON, fmtPace, phaseFocus, proposeWeek, targetTid, tidSeconds, weekFor, zones,
+  DEFAULT_SETTINGS, PHASES, mergeSettings, type IntervalsAthlete, RACES, SEASON, fmtPace, phaseFocus, proposeWeek, targetTid, tidSeconds, weekFor, zones,
   type CoachSettings, type PlanWeek, type Proposal,
 } from "./coach";
 
@@ -34,12 +34,12 @@ export default function Coach({ refreshKey }: { refreshKey: number }) {
 
   const load = useCallback(async () => {
     const [st, acts, ck] = await Promise.all([
-      supabase.from("user_settings").select("coach").maybeSingle(),
+      supabase.from("user_settings").select("coach,intervals_athlete").maybeSingle(),
       supabase.from("activities").select("type,moving_time_s,avg_hr,raw").gte("start_date", addDays(new Date(), -28).toISOString()),
       supabase.from("checkins").select("score").gte("date", ymd(addDays(new Date(), -7))),
     ]);
     setCheckScores((ck.data ?? []).map((c) => c.score).filter((x): x is number => x != null));
-    const s = { ...DEFAULT_SETTINGS, ...((st.data?.coach as Partial<CoachSettings>) ?? {}) };
+    const s = mergeSettings(st.data?.intervals_athlete as IntervalsAthlete | null, st.data?.coach as Partial<CoachSettings> | null);
     setSettings(s);
     setTid(tidSeconds(acts.data ?? [], s));
   }, []);
@@ -196,7 +196,7 @@ export default function Coach({ refreshKey }: { refreshKey: number }) {
       {/* Saisonplan */}
       <section className="card">
         <h2>Saisonplan</h2>
-        <div className="season" role="img" aria-label="Wochenumfang bis Hermannslauf und Rennsteig">
+        <div className="season" role="img" aria-label="Wochenumfang im Saisonplan">
           {SEASON.map((w, i) => (
             <button
               key={w.start}

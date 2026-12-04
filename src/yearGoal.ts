@@ -1,7 +1,7 @@
 /** Jahresziele Laufumfang (km) mit Monatsplan */
 export type YearGoal = { year: number; totalKm: number; monthsKm: number[]; notes: string[] };
 
-export const YEAR_GOALS: YearGoal[] = [
+export const MERLIN_YEAR_GOALS: YearGoal[] = [
   {
     year: 2027,
     totalKm: 2500,
@@ -14,6 +14,11 @@ export const YEAR_GOALS: YearGoal[] = [
     ],
   },
 ];
+
+export let YEAR_GOALS: YearGoal[] = MERLIN_YEAR_GOALS;
+export function setYearGoals(goals: YearGoal[]) {
+  YEAR_GOALS = goals;
+}
 
 export const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 

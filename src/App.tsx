@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { setActingAthlete, supabase } from "./supabase";
 import Login from "./Login";
 import Shell from "./Shell";
+import { applyProfile, type ProfileKey } from "./profile";
 
-const OWNER_ID = "d3cb85e2-30e3-415d-9b7e-f03d49b53d78";
+export type HubAthlete = { userId: string; profile: ProfileKey; name: string; own: boolean };
+
+const ACTING_KEY = "th.acting";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  // Freischaltung aus hub_athletes: eigene Zeile + Athleten, die man coacht. undefined = lädt, null = nicht freigeschaltet
+  const [athletes, setAthletes] = useState<HubAthlete[] | null | undefined>(undefined);
+  const [acting, setActing] = useState<HubAthlete | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -19,8 +25,45 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (!ready) return <div className="center muted">Lädt …</div>;
-  if (session && session.user.id !== OWNER_ID) {
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    setAthletes(undefined);
+    setActing(null);
+    if (!userId) return;
+    let alive = true;
+    supabase.from("hub_athletes").select("user_id,profile,display_name,coach_id").then(({ data }) => {
+      if (!alive) return;
+      const rows = (data ?? []) as { user_id: string; profile: ProfileKey; display_name: string | null; coach_id: string | null }[];
+      const self = rows.find((r) => r.user_id === userId);
+      if (!self) {
+        setAthletes(null);
+        return;
+      }
+      const list: HubAthlete[] = [
+        { userId, profile: self.profile, name: self.display_name ?? "Ich", own: true },
+        ...rows.filter((r) => r.user_id !== userId && r.coach_id === userId)
+          .map((r) => ({ userId: r.user_id, profile: r.profile, name: r.display_name ?? "Athlet", own: false })),
+      ];
+      setAthletes(list);
+      let saved: string | null = null;
+      try { saved = localStorage.getItem(ACTING_KEY); } catch { /* ignore */ }
+      switchTo(list.find((a) => a.userId === saved) ?? list[0], userId);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  /** Profil + Datenbereich synchron umstellen, dann den Hub neu aufbauen */
+  function switchTo(a: HubAthlete, own = userId!) {
+    applyProfile(a.profile);
+    setActingAthlete(own, a.userId);
+    try { localStorage.setItem(ACTING_KEY, a.userId); } catch { /* ignore */ }
+    setActing(a);
+  }
+
+  if (!ready || (session && athletes === undefined)) return <div className="center muted">Lädt …</div>;
+  if (session && !athletes) {
     return (
       <div className="center">
         <div className="login-card" style={{ display: "grid", gap: 12 }}>
@@ -31,5 +74,8 @@ export default function App() {
       </div>
     );
   }
-  return session ? <Shell session={session} /> : <Login />;
+  if (!session) return <Login />;
+  if (!acting || !athletes) return <div className="center muted">Lädt …</div>;
+  // key: Wechsel des angezeigten Athleten baut den Hub komplett neu auf (kein Mischen alter Zustände)
+  return <Shell key={acting.userId} session={session} athletes={athletes} acting={acting} onSwitch={(a) => switchTo(a)} />;
 }

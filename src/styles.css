@@ -575,3 +575,9 @@ main { display: grid; gap: 16px; }
 .goal-bar-ist { position: absolute; inset: 1px auto 1px 0; background: var(--run); border-radius: 4px; }
 .goal-notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; }
 .splits.goal-table td:nth-child(4), .splits.goal-table th:nth-child(4) { display: table-cell; }
+
+/* Athlet wechseln (Coach-Ansicht) */
+.athlete-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.athlete-switch button { background: transparent; color: var(--muted); border: 0; padding: 6px 14px; border-radius: 999px; font-size: 14px; min-height: 0; }
+.athlete-switch button.on { background: var(--accent); color: var(--accent-ink); }
+.coach-banner { padding: 8px 14px; border-radius: 10px; font-size: 13px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text, inherit); background: color-mix(in srgb, var(--accent) 10%, transparent); }

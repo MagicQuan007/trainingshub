@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { callFunction, supabase } from "./supabase";
-import { DEFAULT_SETTINGS, type CoachSettings } from "./coach";
+import { callFunction, isCoachView, supabase } from "./supabase";
+import { DEFAULT_SETTINGS, mergeSettings, type CoachSettings, type IntervalsAthlete } from "./coach";
 import { toIntervalsText, type PlannedWorkout } from "./workout";
 import {
   ITEMS, LEVEL_TEXT, adjustWorkout, computeScore, recommend,
@@ -29,9 +29,9 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
   const load = useCallback(async () => {
     const [c, st] = await Promise.all([
       supabase.from("checkins").select("*").eq("date", today).maybeSingle(),
-      supabase.from("user_settings").select("coach").maybeSingle(),
+      supabase.from("user_settings").select("coach,intervals_athlete").maybeSingle(),
     ]);
-    setSettings({ ...DEFAULT_SETTINGS, ...((st.data?.coach as Partial<CoachSettings>) ?? {}) });
+    setSettings(mergeSettings(st.data?.intervals_athlete as IntervalsAthlete | null, st.data?.coach as Partial<CoachSettings> | null));
     if (c.data) {
       const ci = c.data as CheckIn;
       setExisting(ci);
@@ -116,7 +116,17 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
     onChanged();
   }
 
-  if (editing || !existing) {
+  // Coach-Ansicht: Check-ins gehören dem Athleten – nur lesen
+  if (!existing && isCoachView()) {
+    return (
+      <section className="card checkin">
+        <div className="card-head"><h2>Bereitschaft heute</h2></div>
+        <p className="muted">Noch kein Check-in für heute.</p>
+      </section>
+    );
+  }
+
+  if (!existing || (editing && !isCoachView())) {
     return (
       <section className="card checkin">
         <div className="card-head">
@@ -161,7 +171,7 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
     <section className="card checkin">
       <div className="card-head">
         <h2>Bereitschaft heute</h2>
-        <button className="ghost small" onClick={() => setEditing(true)}>Bearbeiten</button>
+        {!isCoachView() && <button className="ghost small" onClick={() => setEditing(true)}>Bearbeiten</button>}
       </div>
       <div className="ci-result">
         <div className={`ci-score ${info?.tone ?? ""}`}>

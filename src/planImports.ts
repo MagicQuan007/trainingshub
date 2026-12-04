@@ -1,6 +1,7 @@
 // Vom Coach (Claude) vorbereitete Trainingspläne. Die App übernimmt jeden Block einmalig
 // in planned_workouts und schickt die Einheiten an Intervals (→ Uhr).
 import { callFunction, supabase } from "./supabase";
+import { ACTIVE } from "./profile";
 import { estimate, newSection, newStep, toIntervalsText, type Section, type Structure } from "./workout";
 
 type ImportWorkout = { date: string; sport: string; name: string; notes?: string; structure: Structure; replaces?: string }; // replaces: Name einer bestehenden Einheit am selben Tag, die aktualisiert wird
@@ -371,6 +372,8 @@ let running: Promise<boolean> | null = null;
 
 /** Übernimmt noch nicht importierte Pläne – nie parallel (sonst doppelte Einträge). */
 export function applyPlanImports(): Promise<boolean> {
+  // Vorbereitete Blöcke gehören zu Merlins Plan – nie bei anderen Athleten (auch nicht in der Coach-Ansicht) anlegen
+  if (!ACTIVE.planImports) return Promise.resolve(false);
   running ??= (async () => {
     const changed = await importBatches();
     const cleaned = await removeDuplicates();

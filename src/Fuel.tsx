@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ACTIVE } from "./profile";
 import { supabase } from "./supabase";
 import { KINDS, KIND_LABEL, TOLERANCE, carbGuidance, lookupBarcode, type FuelProduct, type ProductDraft } from "./fuel";
 import Scanner from "./Scanner";
@@ -78,8 +79,9 @@ export default function Fuel() {
           </div>
           <p className="muted small">{guide.text} Natrium: ~300–600 mg/h je nach Schweißrate und Wärme.</p>
           <div className="chips">
-            <button className="chip" onClick={() => setMinutes(140)}>Hermannslauf 2:20</button>
-            <button className="chip" onClick={() => setMinutes(480)}>Rennsteig ~8 h</button>
+            {ACTIVE.fuelChips.map((c) => (
+              <button key={c.label} className="chip" onClick={() => setMinutes(c.minutes)}>{c.label}</button>
+            ))}
           </div>
         </div>
       </section>

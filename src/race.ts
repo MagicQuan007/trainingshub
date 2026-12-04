@@ -39,7 +39,9 @@ export type Race = {
   notes: string | null;
 };
 
-export const SEED_RACES = [
+export type SeedRace = { key: string; name: string; date: string; start_time: string | null; distance_km: number; gain_m: number | null; loss_m: number | null; lat: number; lon: number; settings: RaceSettings; notes: string };
+
+export const MERLIN_SEED_RACES: SeedRace[] = [
   {
     key: "djk-gt-2026", name: "Gütersloher DJK Halbmarathon", date: "2026-10-25", start_time: "11:20", distance_km: 21.1, gain_m: null, loss_m: null,
     lat: 51.9254, lon: 8.393, settings: { targetTimeS: 1 * 3600 + 32 * 60 + 30, aidStations: true },
@@ -76,6 +78,14 @@ export const SEED_RACES = [
     notes: "Eisenach Markt (6:00) → Schmiedefeld. ~15 Verpflegungsstellen, Zielschluss 18:00. Ziel: gut ankommen.",
   },
 ];
+
+/** Aktive Startrennen + Präfix für lokale Merker (je Athlet, damit ein geteiltes Gerät nichts vermischt) */
+export let SEED_RACES: SeedRace[] = MERLIN_SEED_RACES;
+let STORE_PREFIX = "";
+export function setRaceProfile(seed: SeedRace[], storePrefix: string) {
+  SEED_RACES = seed;
+  STORE_PREFIX = storePrefix;
+}
 
 const PRIORITY_BY_KEY: Record<string, "A" | "B" | "C"> = { hermann: "A", rennsteig: "B", "djk-gt-2026": "B" };
 
@@ -147,7 +157,7 @@ export async function ensureCourseProfiles(sb: { from: (t: string) => any }): Pr
 const DROPPED_SEED_KEYS = ["klippenlauf-2027"];
 
 async function removeDroppedRaces(sb: { from: (t: string) => any }) {
-  const doneKey = (k: string) => `th.dropped.${k}`;
+  const doneKey = (k: string) => `th.${STORE_PREFIX}dropped.${k}`;
   const todo = DROPPED_SEED_KEYS.filter((k) => { try { return localStorage.getItem(doneKey(k)) !== "1"; } catch { return true; } });
   if (!todo.length) return;
   const { data, error } = await sb.from("races").select("id,key").in("key", todo);
@@ -163,7 +173,7 @@ async function removeDroppedRaces(sb: { from: (t: string) => any }) {
 /** Legt vorbefüllte Rennen an, die noch fehlen – jedes nur einmal (gelöschte kommen nicht zurück). */
 export async function ensureSeedRaces(sb: { from: (t: string) => any }) {
   await removeDroppedRaces(sb);
-  const seenKey = (k: string) => `th.seed.${k}`;
+  const seenKey = (k: string) => `th.${STORE_PREFIX}seed.${k}`;
   const seen = (k: string) => { try { return localStorage.getItem(seenKey(k)) === "1"; } catch { return false; } };
   const mark = (k: string) => { try { localStorage.setItem(seenKey(k), "1"); } catch { /* ignore */ } };
   const today = new Date().toISOString().slice(0, 10);
