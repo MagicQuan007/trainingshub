@@ -32,7 +32,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.check.outputs.ok == 'true'
         with:
-          version: latest
+          # 3.x ändert db push (Standard lokal, Bestätigungspflicht) – bewusst auf 2.x fest
+          version: 2.122.1
 
       - name: Projekt verknüpfen
         if: steps.check.outputs.ok == 'true'
