@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { callFunction, supabase } from "./supabase";
+import { callFunction, isCoachView, supabase } from "./supabase";
 import { DEFAULT_SETTINGS, mergeSettings, type CoachSettings, type IntervalsAthlete } from "./coach";
 import { toIntervalsText, type PlannedWorkout } from "./workout";
 import {
@@ -116,7 +116,17 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
     onChanged();
   }
 
-  if (editing || !existing) {
+  // Coach-Ansicht: Check-ins gehören dem Athleten – nur lesen
+  if (!existing && isCoachView()) {
+    return (
+      <section className="card checkin">
+        <div className="card-head"><h2>Bereitschaft heute</h2></div>
+        <p className="muted">Noch kein Check-in für heute.</p>
+      </section>
+    );
+  }
+
+  if (!existing || (editing && !isCoachView())) {
     return (
       <section className="card checkin">
         <div className="card-head">
@@ -161,7 +171,7 @@ export default function CheckInCard({ today, planned, hrv, rhr, onChanged }: Pro
     <section className="card checkin">
       <div className="card-head">
         <h2>Bereitschaft heute</h2>
-        <button className="ghost small" onClick={() => setEditing(true)}>Bearbeiten</button>
+        {!isCoachView() && <button className="ghost small" onClick={() => setEditing(true)}>Bearbeiten</button>}
       </div>
       <div className="ci-result">
         <div className={`ci-score ${info?.tone ?? ""}`}>

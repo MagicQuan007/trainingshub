@@ -20,6 +20,8 @@ export type AthleteProfile = {
   fuelChips: { label: string; minutes: number }[];
   /** Detox-Programm & Rezepte aus Merlins Kochbuch */
   detox: boolean;
+  /** Vom Coach vorbereitete Trainingsblöcke (planImports.ts) automatisch übernehmen */
+  planImports: boolean;
   storePrefix: string;
 };
 
@@ -37,6 +39,7 @@ const MERLIN: AthleteProfile = {
     { label: "Rennsteig ~8 h", minutes: 480 },
   ],
   detox: true,
+  planImports: true,
   storePrefix: "",
 };
 
@@ -105,6 +108,7 @@ const PARTNER: AthleteProfile = {
   yearGoals: [],
   fuelChips: [{ label: "Hermannslauf 2:59", minutes: 179 }],
   detox: false,
+  planImports: false,
   storePrefix: "p.",
 };
 

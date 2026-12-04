@@ -35,9 +35,13 @@ jemand bekommt, steht in `src/profile.ts`; die Freischaltung in der Tabelle `hub
 3. Supabase → Authentication → Users → *Add user* (E-Mail + Passwort)
 4. Supabase → SQL Editor:
    ```sql
-   insert into public.hub_athletes (user_id, profile, display_name, intervals_key_env)
-   select id, 'partner', 'Vorname', 'INTERVALS_API_KEY_PARTNER' from auth.users where email = 'mail@beispiel.de';
+   insert into public.hub_athletes (user_id, profile, display_name, intervals_key_env, coach_id)
+   select id, 'partner', 'Vorname', 'INTERVALS_API_KEY_PARTNER', 'd3cb85e2-30e3-415d-9b7e-f03d49b53d78'
+   from auth.users where email = 'mail@beispiel.de';
    ```
+   `coach_id` (optional) = Coach-Ansicht: Dieser Login sieht oben einen Umschalter, liest alle Daten des Athleten
+   und darf Plan, Rennen und Zonen bearbeiten. Check-ins, Ernährung usw. bleiben für den Coach schreibgeschützt.
+   Coach entfernen: `update public.hub_athletes set coach_id = null where …;`
 5. Einloggen → Sync: Aktivitäten, Wellness und LTHR/HFmax/Schwellenpace (aus Garmin via Intervals) kommen rein
 
 ## Deploy

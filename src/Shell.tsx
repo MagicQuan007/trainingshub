@@ -7,6 +7,7 @@ import Coach from "./Coach";
 import FuelTab from "./FuelTab";
 import Race from "./Race";
 import Settings from "./Settings";
+import type { HubAthlete } from "./App";
 import { IconCoach, IconFuel, IconGear, IconRace, IconSync, IconToday, IconTraining } from "./icons";
 
 type Tab = "heute" | "training" | "coach" | "race" | "fuel";
@@ -24,7 +25,9 @@ const fromHash = (): Tab => {
   return TABS.some((t) => t.key === h) ? h : "heute";
 };
 
-export default function Shell({ session }: { session: Session }) {
+type ShellProps = { session: Session; athletes: HubAthlete[]; acting: HubAthlete; onSwitch: (a: HubAthlete) => void };
+
+export default function Shell({ session, athletes, acting, onSwitch }: ShellProps) {
   const [tab, setTab] = useState<Tab>(fromHash);
   const [refreshKey, setRefreshKey] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -76,6 +79,16 @@ export default function Shell({ session }: { session: Session }) {
           <span className="brand-mark" />
           Trainingshub
         </div>
+        {athletes.length > 1 && (
+          <div className="athlete-switch" role="group" aria-label="Athlet anzeigen">
+            {athletes.map((a) => (
+              <button key={a.userId} className={a.userId === acting.userId ? "on" : ""} aria-pressed={a.userId === acting.userId}
+                onClick={() => a.userId !== acting.userId && onSwitch(a)}>
+                {a.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="topbar-actions">
           <button className={`ghost icon ${syncing ? "spin" : ""}`} onClick={() => sync(30)} disabled={syncing} aria-label="Synchronisieren" title="Synchronisieren">
             <IconSync size={18} />
@@ -85,6 +98,10 @@ export default function Shell({ session }: { session: Session }) {
           </button>
         </div>
       </header>
+
+      {!acting.own && (
+        <div className="coach-banner">Coach-Ansicht: {acting.name} · Plan, Rennen und Zonen bearbeitbar, alles andere nur lesen</div>
+      )}
 
       {notice && (
         <div className={`notice ${notice.kind}`} onClick={() => setNotice(null)}>

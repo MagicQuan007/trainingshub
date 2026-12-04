@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   // Nur freigeschaltete Hub-Athleten, jeder mit eigenem Intervals-Key
   const ctx = await resolveAthlete(req);
   if ("error" in ctx) return json({ error: ctx.error }, ctx.status, origin);
-  const { supabase, apiKey, athleteId } = ctx;
+  const { supabase, userId, apiKey, athleteId } = ctx;
 
   let body: { action?: string; id?: string; kind?: string };
   try {
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     const { data: race, error: raceError } = await supabase
       .from("races")
       .select("id,name,date,start_time,distance_km,gain_m,loss_m,notes,settings,profile")
-      .eq("id", id)
+      .eq("id", id).eq("user_id", userId)
       .single();
     if (raceError || !race) return json({ error: "Rennen nicht gefunden" }, 404, origin);
     const prio = ["A", "B", "C"].includes(race.settings?.priority) ? race.settings.priority : "C";
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const created: any[] = await res.json();
     const eventId = created?.[0]?.id != null ? String(created[0].id) : null;
-    await supabase.from("races").update({ intervals_event_id: eventId, synced_at: new Date().toISOString() }).eq("id", id);
+    await supabase.from("races").update({ intervals_event_id: eventId, synced_at: new Date().toISOString() }).eq("id", id).eq("user_id", userId);
     return json({ event_id: eventId }, 200, origin);
   }
 
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
   const { data: row, error: rowError } = await supabase
     .from("planned_workouts")
     .select("id,date,sport,name,description")
-    .eq("id", id)
+    .eq("id", id).eq("user_id", userId)
     .single();
   if (rowError || !row) return json({ error: "Einheit nicht gefunden" }, 404, origin);
 
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     const detail = await res.text();
     await supabase.from("planned_workouts")
       .update({ sync_error: `Intervals ${res.status}: ${detail.slice(0, 300)}` })
-      .eq("id", id);
+      .eq("id", id).eq("user_id", userId);
     return json({ error: `Intervals antwortet mit ${res.status}`, detail }, 502, origin);
   }
 
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
 
   await supabase.from("planned_workouts")
     .update({ intervals_event_id: eventId, synced_at: new Date().toISOString(), sync_error: null })
-    .eq("id", id);
+    .eq("id", id).eq("user_id", userId);
 
   return json({ event_id: eventId }, 200, origin);
 });
