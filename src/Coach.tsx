@@ -211,7 +211,7 @@ export default function Coach({ refreshKey }: { refreshKey: number }) {
           ))}
         </div>
         <div className="phase-legend">
-          {(["base", "build", "specific", "taper", "ultra"] as const).map((k) => (
+          {(["base", "build", "specific", "taper", "ultra"] as const).filter((k) => SEASON.some((w) => w.phase === k)).map((k) => (
             <span key={k}><i style={{ background: PHASES[k].color }} />{PHASES[k].name} <em>{PHASES[k].tid.join("/")}</em></span>
           ))}
           <span><i style={{ background: "var(--muted)", opacity: 0.45 }} />Entlastung</span>
