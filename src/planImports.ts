@@ -1,11 +1,11 @@
 // Vom Coach (Claude) vorbereitete Trainingspläne. Die App übernimmt jeden Block einmalig
 // in planned_workouts und schickt die Einheiten an Intervals (→ Uhr).
 import { callFunction, supabase } from "./supabase";
-import { ACTIVE } from "./profile";
+import { ACTIVE, ACTIVE_KEY, type ProfileKey } from "./profile";
 import { estimate, newSection, newStep, toIntervalsText, type Section, type Structure } from "./workout";
 
 type ImportWorkout = { date: string; sport: string; name: string; notes?: string; structure: Structure; replaces?: string }; // replaces: Name einer bestehenden Einheit am selben Tag, die aktualisiert wird
-type ImportBatch = { id: string; workouts: ImportWorkout[] };
+type ImportBatch = { id: string; profile?: ProfileKey; workouts: ImportWorkout[] }; // profile: für wen (Standard: merlin)
 
 const sec = (role: Section["role"], steps: ReturnType<typeof newStep>[], extra: Partial<Section> = {}) =>
   newSection(role, { steps, ...extra });
@@ -439,15 +439,69 @@ const BATCHES: ImportBatch[] = [
       },
     ],
   },
+  {
+    // Ina KW50: zweite Planwoche (~31 km) – erste Qualitätseinheit (Sub-Schwelle), Kraft erst moderat einsteigen
+    id: "ina-kw50-2026",
+    profile: "partner",
+    workouts: [
+      {
+        date: "2026-12-07", sport: "WeightTraining", name: "Kraft – Einstieg",
+        notes: "Einstieg (2–3 Wochen): 2–3 Sätze × 8–10 Wdh., Gewicht so, dass 2–3 Wdh. Reserve bleiben – Technik vor Last. 1) Kniebeuge (Goblet) 2) Rumänisches Kreuzheben 3) Bulgarian Split Squat je Bein 4) Wadenheben einbeinig je 12 5) Hüftbrücke einbeinig 6) Seitstütz + Planke je 30 s. Später schwer & wenige Wdh. – das bringt am meisten für die Laufökonomie.",
+        structure: { sections: [] },
+      },
+      {
+        date: "2026-12-08", sport: "Run", name: "Sub-Schwelle: 6 × 800 m",
+        notes: "Erste Qualitätseinheit – norwegisch: knapp unter der Schwelle, „angenehm hart“, nie wie ein Rennen. Puls-Deckel ~160: wenn er drüber geht, langsamer. Pausen 400 m locker traben.",
+        structure: {
+          sections: [
+            sec("warmup", [
+              newStep({ cue: "einlaufen", kind: "time", minutes: 15, paceFrom: "6:30", paceTo: "6:05" }),
+              newStep({ cue: "4 kurze Steigerungen", kind: "time", minutes: 3 }),
+            ]),
+            sec("main", [
+              newStep({ cue: "kontrolliert", kind: "distance", km: 0.8, paceFrom: "5:23", paceTo: "5:13" }),
+              newStep({ cue: "traben", kind: "distance", km: 0.4, paceFrom: "6:30", paceTo: "6:10" }),
+            ], { title: "800er", repeat: 6 }),
+            sec("cooldown", [newStep({ cue: "auslaufen", kind: "time", minutes: 10, paceFrom: "6:45", paceTo: "6:15" })]),
+          ],
+        },
+      },
+      {
+        date: "2026-12-09", sport: "Run", name: "Locker 35 min + 6 Steigerungen",
+        notes: "Locker im Gesprächstempo (Z1). Steigerungen locker-schnell, nicht hart.",
+        structure: {
+          sections: [
+            sec("main", [newStep({ cue: "locker", kind: "time", minutes: 35, paceFrom: "6:30", paceTo: "6:05" })]),
+            sec("main", [
+              newStep({ cue: "steigern", kind: "time", minutes: 0, seconds: 20 }),
+              newStep({ cue: "traben", kind: "time", minutes: 1 }),
+            ], { title: "Steigerungen", repeat: 6 }),
+          ],
+        },
+      },
+      {
+        date: "2026-12-10", sport: "WeightTraining", name: "Kraft – Einstieg",
+        notes: "Wie Montag: 2–3 Sätze × 8–10 Wdh. mit 2–3 Wdh. Reserve. Zusätzlich Step-ups auf Bank/Stufe 2 × 8 je Bein.",
+        structure: { sections: [] },
+      },
+      {
+        date: "2026-12-13", sport: "Run", name: "Langer Lauf locker 13 km",
+        notes: "Konsequent Z1 – Gespräch muss möglich sein. Gern mit ein paar Hügeln, bergauf lieber kurz gehen als drücken. Gute Gelegenheit, nach ~45 min ein Gel zu testen.",
+        structure: { sections: [sec("main", [newStep({ cue: "locker Gesprächstempo", kind: "distance", km: 13, paceFrom: "6:45", paceTo: "6:15" })])] },
+      },
+    ],
+  },
 ];
 
-const doneKey = (id: string) => `th.planImport.${id}`;
+const doneKey = (id: string) => `th.planImport.${ACTIVE.storePrefix}${id}`;
+/** Nur die Blöcke des gerade angezeigten Athleten (eigener Hub oder Coach-Ansicht) */
+const myBatches = () => BATCHES.filter((b) => (b.profile ?? "merlin") === ACTIVE_KEY);
 
 let running: Promise<boolean> | null = null;
 
 /** Übernimmt noch nicht importierte Pläne – nie parallel (sonst doppelte Einträge). */
 export function applyPlanImports(): Promise<boolean> {
-  // Vorbereitete Blöcke gehören zu Merlins Plan – nie bei anderen Athleten (auch nicht in der Coach-Ansicht) anlegen
+  // Jeder Block gehört genau einem Profil (myBatches) – Merlins Blöcke landen nie bei Ina und umgekehrt
   if (!ACTIVE.planImports) return Promise.resolve(false);
   running ??= (async () => {
     const changed = await importBatches();
@@ -460,7 +514,7 @@ export function applyPlanImports(): Promise<boolean> {
 /** Räumt doppelt importierte Einheiten auf (gleiches Datum + Name): die älteste bleibt, der Rest fliegt auch aus Intervals. */
 async function removeDuplicates(): Promise<boolean> {
   const today = new Date().toISOString().slice(0, 10);
-  const all = BATCHES.flatMap((b) => b.workouts).filter((w) => w.date >= today);
+  const all = myBatches().flatMap((b) => b.workouts).filter((w) => w.date >= today);
   if (!all.length) return false;
   const { data, error } = await supabase.from("planned_workouts").select("id,date,name,created_at")
     .in("date", [...new Set(all.map((w) => w.date))]).order("created_at");
@@ -482,7 +536,7 @@ async function removeDuplicates(): Promise<boolean> {
 async function importBatches(): Promise<boolean> {
   const today = new Date().toISOString().slice(0, 10);
   let changed = false;
-  for (const b of BATCHES) {
+  for (const b of myBatches()) {
     try { if (localStorage.getItem(doneKey(b.id)) === "1") continue; } catch { /* ignore */ }
     const todo = b.workouts.filter((w) => w.date >= today);
     let ok = true;

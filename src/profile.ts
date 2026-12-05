@@ -108,17 +108,19 @@ const PARTNER: AthleteProfile = {
   yearGoals: [],
   fuelChips: [{ label: "Hermannslauf 2:45", minutes: 165 }],
   detox: false,
-  planImports: false,
+  planImports: true,
   storePrefix: "p.",
 };
 
 const PROFILES: Record<ProfileKey, AthleteProfile> = { merlin: MERLIN, partner: PARTNER };
 
 export let ACTIVE: AthleteProfile = MERLIN;
+export let ACTIVE_KEY: ProfileKey = "merlin";
 
 /** Muss vor dem ersten Rendern des Hubs laufen */
 export function applyProfile(key: ProfileKey) {
   ACTIVE = PROFILES[key] ?? MERLIN;
+  ACTIVE_KEY = PROFILES[key] ? key : "merlin";
   setCoachProfile({ season: ACTIVE.season, races: ACTIVE.races, settings: ACTIVE.settings, style: ACTIVE.style });
   setRaceProfile(ACTIVE.seedRaces, ACTIVE.storePrefix);
   setYearGoals(ACTIVE.yearGoals);
