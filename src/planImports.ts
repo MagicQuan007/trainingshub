@@ -503,23 +503,32 @@ const doneKey = (id: string) => `th.planImport.${ACTIVE.storePrefix}${id}`;
 /** Nur die Blöcke des gerade angezeigten Athleten (eigener Hub oder Coach-Ansicht) */
 const myBatches = () => BATCHES.filter((b) => (b.profile ?? "merlin") === ACTIVE_KEY);
 
-let running: Promise<boolean> | null = null;
+let running: { key: ProfileKey; p: Promise<boolean> } | null = null;
 
 /** Übernimmt noch nicht importierte Pläne – nie parallel (sonst doppelte Einträge). */
 export function applyPlanImports(): Promise<boolean> {
   // Jeder Block gehört genau einem Profil (myBatches) – Merlins Blöcke landen nie bei Ina und umgekehrt
   if (!ACTIVE.planImports) return Promise.resolve(false);
-  running ??= (async () => {
-    const changed = await importBatches();
-    const cleaned = await removeDuplicates();
+  // Läuft schon ein Import für diesen Athleten → mitnutzen. Läuft noch einer für den vorherigen (Umschalten in der
+  // Coach-Ansicht), bricht der von selbst ab (stale) – danach startet der für den jetzt angezeigten Athleten.
+  const key = ACTIVE_KEY;
+  if (running?.key === key) return running.p;
+  const prev = running?.p ?? Promise.resolve(false);
+  const p = prev.catch(() => false).then(async () => {
+    if (ACTIVE_KEY !== key) return false;
+    const changed = await importBatches(key);
+    const cleaned = await removeDuplicates(key);
     return changed || cleaned;
-  })().finally(() => { running = null; });
-  return running;
+  }).finally(() => { if (running?.p === p) running = null; });
+  running = { key, p };
+  return p;
 }
 
 /** Räumt doppelt importierte Einheiten auf (gleiches Datum + Name): die älteste bleibt, der Rest fliegt auch aus Intervals. */
-async function removeDuplicates(): Promise<boolean> {
+async function removeDuplicates(key: ProfileKey): Promise<boolean> {
+  const stale = () => ACTIVE_KEY !== key; // Athlet gewechselt → Abfragen gingen sonst an den falschen
   const today = new Date().toISOString().slice(0, 10);
+  if (stale()) return false;
   const all = myBatches().flatMap((b) => b.workouts).filter((w) => w.date >= today);
   if (!all.length) return false;
   const { data, error } = await supabase.from("planned_workouts").select("id,date,name,created_at")
@@ -529,6 +538,7 @@ async function removeDuplicates(): Promise<boolean> {
   const seen = new Set<string>();
   let removed = false;
   for (const row of data as { id: string; date: string; name: string }[]) {
+    if (stale()) return removed;
     const k = `${row.date}|${row.name}`;
     if (!names.has(k)) continue;
     if (!seen.has(k)) { seen.add(k); continue; }
@@ -539,10 +549,12 @@ async function removeDuplicates(): Promise<boolean> {
   return removed;
 }
 
-async function importBatches(): Promise<boolean> {
+async function importBatches(key: ProfileKey): Promise<boolean> {
+  const stale = () => ACTIVE_KEY !== key; // Athlet gewechselt → Schreibzugriffe gingen sonst an den falschen
   const today = new Date().toISOString().slice(0, 10);
   let changed = false;
   for (const b of myBatches()) {
+    if (stale()) return changed;
     try { if (localStorage.getItem(doneKey(b.id)) === "1") continue; } catch { /* ignore */ }
     const todo = b.workouts.filter((w) => w.date >= today);
     let ok = true;
@@ -551,6 +563,7 @@ async function importBatches(): Promise<boolean> {
       if (error) continue; // z. B. noch nicht angemeldet → später erneut
       const have = new Set((existing ?? []).map((e) => `${e.date}|${e.name}`));
       for (const w of todo) {
+        if (stale()) return changed;
         if (have.has(`${w.date}|${w.name}`)) continue;
         const est = estimate(w.structure, 360);
         const old = w.replaces ? (existing ?? []).find((e) => e.date === w.date && e.name === w.replaces) : undefined;
@@ -574,7 +587,7 @@ async function importBatches(): Promise<boolean> {
         await callFunction("intervals-plan", { action: "push", id: data.id });
       }
     }
-    if (ok) try { localStorage.setItem(doneKey(b.id), "1"); } catch { /* ignore */ }
+    if (ok && !stale()) try { localStorage.setItem(doneKey(b.id), "1"); } catch { /* ignore */ }
   }
   return changed;
 }
