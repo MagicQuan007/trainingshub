@@ -440,23 +440,24 @@ const BATCHES: ImportBatch[] = [
     ],
   },
   {
-    // Ina KW50: zweite Planwoche (~31 km) – erste Qualitätseinheit (Sub-Schwelle), Kraft erst moderat einsteigen
-    id: "ina-kw50-2026",
+    // Ina KW50: zweite Planwoche – Mo Yoga + Kraft, Di Bahn mit der Laufgruppe, Mi + Fr vormittags locker, So lang.
+    // v2: ersetzt den ersten Entwurf (falls schon übernommen) per `replaces`
+    id: "ina-kw50-2026-v2",
     profile: "partner",
     workouts: [
       {
-        date: "2026-12-07", sport: "WeightTraining", name: "Kraft – Einstieg",
-        notes: "Einstieg (2–3 Wochen): 2–3 Sätze × 8–10 Wdh., Gewicht so, dass 2–3 Wdh. Reserve bleiben – Technik vor Last. 1) Kniebeuge (Goblet) 2) Rumänisches Kreuzheben 3) Bulgarian Split Squat je Bein 4) Wadenheben einbeinig je 12 5) Hüftbrücke einbeinig 6) Seitstütz + Planke je 30 s. Später schwer & wenige Wdh. – das bringt am meisten für die Laufökonomie.",
+        date: "2026-12-07", sport: "WeightTraining", name: "Kraft nach Yoga – Einstieg", replaces: "Kraft – Einstieg",
+        notes: "Erst 1 h Yoga, danach ca. 1 h Kraft. Einstieg (2–3 Wochen): 2–3 Sätze × 8–10 Wdh., Gewicht so, dass 2–3 Wdh. Reserve bleiben – Technik vor Last. 1) Kniebeuge (Goblet) 2) Rumänisches Kreuzheben 3) Bulgarian Split Squat je Bein 4) Wadenheben einbeinig je 12 5) Hüftbrücke einbeinig 6) Seitstütz + Planke je 30 s. Später schwer & wenige Wdh. – das bringt am meisten für die Laufökonomie.",
         structure: { sections: [] },
       },
       {
-        date: "2026-12-08", sport: "Run", name: "Sub-Schwelle: 6 × 800 m",
-        notes: "Erste Qualitätseinheit – norwegisch: knapp unter der Schwelle, „angenehm hart“, nie wie ein Rennen. Puls-Deckel ~160: wenn er drüber geht, langsamer. Pausen 400 m locker traben.",
+        date: "2026-12-08", sport: "Run", name: "Bahn (Laufgruppe): 6 × 800 m Sub-Schwelle", replaces: "Sub-Schwelle: 6 × 800 m",
+        notes: "Mit der Laufgruppe, Lauf-ABC, dann Lap-Taste. Erste Qualitätseinheit: knapp unter der Schwelle, „angenehm hart“, nie wie ein Rennen – Puls-Deckel ~160, sonst langsamer. Gibt der Trainer andere Strecken vor: mitmachen, aber im gleichen Gefühl und eher ⅔ des Umfangs. Pausen locker traben.",
         structure: {
           sections: [
             sec("warmup", [
               newStep({ cue: "einlaufen", kind: "time", minutes: 15, paceFrom: "6:30", paceTo: "6:05" }),
-              newStep({ cue: "4 kurze Steigerungen", kind: "time", minutes: 3 }),
+              newStep({ cue: "Lauf-ABC", kind: "time", minutes: 10, lap: true }),
             ]),
             sec("main", [
               newStep({ cue: "kontrolliert", kind: "distance", km: 0.8, paceFrom: "5:23", paceTo: "5:13" }),
@@ -467,17 +468,22 @@ const BATCHES: ImportBatch[] = [
         },
       },
       {
-        date: "2026-12-09", sport: "Run", name: "Locker 35 min + 6 Steigerungen",
-        notes: "Locker im Gesprächstempo (Z1). Steigerungen locker-schnell, nicht hart.",
+        date: "2026-12-09", sport: "Run", name: "Vormittags locker 30 min + 6 Steigerungen", replaces: "Locker 35 min + 6 Steigerungen",
+        notes: "Vormittags. Locker im Gesprächstempo (Z1) – Tag nach der Bahn. Steigerungen locker-schnell, nicht hart.",
         structure: {
           sections: [
-            sec("main", [newStep({ cue: "locker", kind: "time", minutes: 35, paceFrom: "6:30", paceTo: "6:05" })]),
+            sec("main", [newStep({ cue: "locker", kind: "time", minutes: 30, paceFrom: "6:30", paceTo: "6:05" })]),
             sec("main", [
               newStep({ cue: "steigern", kind: "time", minutes: 0, seconds: 20 }),
               newStep({ cue: "traben", kind: "time", minutes: 1 }),
             ], { title: "Steigerungen", repeat: 6 }),
           ],
         },
+      },
+      {
+        date: "2026-12-11", sport: "Run", name: "Vormittags locker 30 min",
+        notes: "Vormittags. Ganz locker im Gesprächstempo (Z1), Beine frisch halten für den langen Lauf am Sonntag.",
+        structure: { sections: [sec("main", [newStep({ cue: "locker", kind: "time", minutes: 30, paceFrom: "6:30", paceTo: "6:05" })])] },
       },
       {
         date: "2026-12-10", sport: "WeightTraining", name: "Kraft – Einstieg",

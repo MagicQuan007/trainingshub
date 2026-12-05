@@ -92,8 +92,8 @@ const PARTNER: AthleteProfile = {
   },
   style: {
     roller: false,
-    groupTrack: false,
-    strengthName: "Kraft",
+    groupTrack: true, // Di Bahn mit der Laufgruppe
+    strengthName: "Kraft (nach Yoga)", // Mo: 1 h Yoga, danach ~1 h Kraft
     strengthPerWeek: 2,
     goalRace: { name: "Hermannslauf", targetLabel: "2:45:00", targetS: HERMANN_TARGET_S, paceFrom: "5:30", paceTo: "5:10", trailPaceLabel: "5:20" },
     raceBlockMinLongKm: 22,
@@ -101,6 +101,7 @@ const PARTNER: AthleteProfile = {
     trackReps: 6,
     easyMinKm: 4,
     easySkipBelowKm: 3,
+    secondEasyDay: 4, // Fr vormittags hat sie sicher Zeit (Mi ebenfalls vormittags)
   },
   seedRaces: MERLIN_SEED_RACES
     .filter((r) => r.key === "hermann")

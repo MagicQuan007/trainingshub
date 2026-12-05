@@ -188,6 +188,8 @@ export type WeekStyle = {
   /** Mittwochslauf: Mindestlänge; entfällt, wenn weniger als `easySkipBelowKm` bis zum Wochensoll fehlen */
   easyMinKm: number;
   easySkipBelowKm: number;
+  /** Fester zweiter lockerer Lauf (Wochentag 0 = Mo … 6 = So), kommt immer – Standard: Samstag, nur wenn noch ≥ 4 km fehlen */
+  secondEasyDay?: number;
 };
 
 export const MERLIN_STYLE: WeekStyle = {
@@ -473,16 +475,17 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
   void tueKm; void satKm; void kmOf;
   const fixedKm = out.filter((x) => x.sport === "Run").reduce((sum, x) => sum + (x.distance_m ?? 0), 0) / 1000;
   let rest = week.km - fixedKm;
-  const satTaken = out.some((x) => x.date === d(5));
+  const day2 = style.secondEasyDay ?? 5;
+  const satTaken = out.some((x) => x.date === d(day2));
   const plan: [number, number][] = [];
   if (rest >= style.easySkipBelowKm) {
     const wedKm = Math.min(12, Math.max(style.easyMinKm, rest));
     plan.push([2, wedKm]);
     rest -= wedKm;
   }
-  if (!satTaken && rest >= 4) {
-    const satEasy = Math.min(14, rest);
-    plan.push([5, satEasy]);
+  if (!satTaken && (style.secondEasyDay != null || rest >= 4)) {
+    const satEasy = Math.min(14, Math.max(style.secondEasyDay != null ? style.easyMinKm : 4, rest));
+    plan.push([day2, satEasy]);
     rest -= satEasy;
   }
   if (phase === "reset" && rest >= 4) plan.push([4, Math.min(8, rest)]);
