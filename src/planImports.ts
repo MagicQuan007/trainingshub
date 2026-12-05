@@ -364,6 +364,81 @@ const BATCHES: ImportBatch[] = [
       },
     ],
   },
+  {
+    // KW50: Entlastungswoche nach Infekt (25.–29.11.), Wiedereinstieg bis 08.12. → Di locker statt Bahn; So Crosslauf
+    id: "kw50-2026",
+    workouts: [
+      {
+        date: "2026-12-07", sport: "WeightTraining", name: "Kraft 6 Uhr",
+        notes: "Entlastungswoche nach Infekt – Erhaltung: 2 Sätze, ~70 % Last, keine Ausbelastung. Kniebeuge, Rumänisches Kreuzheben, Bulgarian Split Squat, Wadenheben einbeinig, Hüftbrücke, Rumpf.",
+        structure: { sections: [] },
+      },
+      {
+        date: "2026-12-07", sport: "Ride", name: "Rolle 60 min locker (abends)",
+        notes: "Zwift, Zone 2: Puls unter 130, unterhalten muss gehen. Keine Rennen/Gruppenfahrten.",
+        structure: {
+          sections: [
+            sec("warmup", [newStep({ cue: "locker einrollen", kind: "time", minutes: 5 })]),
+            sec("main", [newStep({ cue: "Zone 2 Puls unter 130", kind: "time", minutes: 50 })]),
+            sec("cooldown", [newStep({ cue: "ausrollen", kind: "time", minutes: 5 })]),
+          ],
+        },
+      },
+      {
+        date: "2026-12-08", sport: "Run", name: "Locker 40 min (statt Bahn)",
+        notes: "Letzter Tag Wiedereinstieg nach dem Infekt: keine Bahn/Intervalle. Puls unter 140. Ruhepuls ≥ 55 oder HRV < 65 am Morgen → lieber Pause.",
+        structure: { sections: [sec("main", [newStep({ cue: "locker Puls unter 140", kind: "time", minutes: 40, paceFrom: "5:50", paceTo: "5:15" })])] },
+      },
+      {
+        date: "2026-12-09", sport: "Run", name: "Locker 45 min + 4 Steigerungen",
+        notes: "Puls unter 140. Steigerungen locker-schnell, nicht hart.",
+        structure: {
+          sections: [
+            sec("main", [newStep({ cue: "locker Puls unter 140", kind: "time", minutes: 45, paceFrom: "5:50", paceTo: "5:15" })]),
+            sec("main", [
+              newStep({ cue: "steigern", kind: "time", minutes: 0, seconds: 20 }),
+              newStep({ cue: "traben", kind: "time", minutes: 1 }),
+            ], { title: "Steigerungen", repeat: 4 }),
+          ],
+        },
+      },
+      {
+        date: "2026-12-10", sport: "Ride", name: "Rolle 60 min locker (Mittagspause)",
+        notes: "Zwift, Zone 2: Puls unter 130, unterhalten muss gehen. Keine Rennen/Gruppenfahrten.",
+        structure: {
+          sections: [
+            sec("warmup", [newStep({ cue: "locker einrollen", kind: "time", minutes: 5 })]),
+            sec("main", [newStep({ cue: "Zone 2 Puls unter 130", kind: "time", minutes: 50 })]),
+            sec("cooldown", [newStep({ cue: "ausrollen", kind: "time", minutes: 5 })]),
+          ],
+        },
+      },
+      {
+        date: "2026-12-12", sport: "Run", name: "Shakeout 20 min + 3 Steigerungen",
+        notes: "Vor dem Crosslauf nur Beine wach machen. Startzeit checken (rsv-borgholzhausen.de/weihnachtscross), Trailschuhe einpacken.",
+        structure: {
+          sections: [
+            sec("main", [newStep({ cue: "locker", kind: "time", minutes: 20, paceFrom: "5:50", paceTo: "5:15" })]),
+            sec("main", [
+              newStep({ cue: "steigern", kind: "time", minutes: 0, seconds: 20 }),
+              newStep({ cue: "traben", kind: "time", minutes: 1 }),
+            ], { title: "Steigerungen", repeat: 3 }),
+          ],
+        },
+      },
+      {
+        date: "2026-12-13", sport: "Run", name: "Weihnachts-Crosslauf Borgholzhausen (16 km)",
+        notes: "Cup #5 · 2 Runden über den Barenberg, Matsch möglich – Trailschuhe. Erstes Rennen nach dem Infekt: harter Trainingslauf, nicht volle Pulle, Puls möglichst unter ~170. Nur starten, wenn die Morgenwerte stabil sind (Ruhepuls ≤ 52, HRV ≥ 70).",
+        structure: {
+          sections: [
+            sec("warmup", [newStep({ cue: "einlaufen + 3 Steigerungen", kind: "time", minutes: 15, paceFrom: "5:50", paceTo: "5:15" })]),
+            sec("main", [newStep({ cue: "Crosslauf kontrolliert hart", kind: "distance", km: 16 })], { title: "Crosslauf" }),
+            sec("cooldown", [newStep({ cue: "auslaufen", kind: "time", minutes: 10, paceFrom: "6:15", paceTo: "5:35" })]),
+          ],
+        },
+      },
+    ],
+  },
 ];
 
 const doneKey = (id: string) => `th.planImport.${id}`;
