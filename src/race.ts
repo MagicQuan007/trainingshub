@@ -63,6 +63,12 @@ export const MERLIN_SEED_RACES: SeedRace[] = [
     notes: "55. Weihnachtslauf Lipperreihe, Oerlinghausen · 10-km-Test im Aufbau · Startzeit folgt",
   },
   {
+    key: "hermann-ultra-2026", name: "Hermann Ultra (Run & Hike)", date: "2026-12-28", start_time: null, distance_km: 62.63, gain_m: 1023, loss_m: 1023,
+    lat: 52.0145, lon: 8.5292,
+    settings: { targetTimeS: 8 * 3600 + 45 * 60, carbRate: 70, fluidMlH: 500, aidStations: false, priority: "C" as const },
+    notes: "Mit Freunden · Sparrenburg → Hermannsdenkmal → Sparrenburg (Komoot 3407721167) · 49,7 km laufen 6:30–7:00/km, 12,9 km gehen (16 Gehpausen, steile Anstiege früh gehen) · Halbzeit am Hermann: 15 min Boxenstopp · 60–80 g KH/h, 400–600 ml/h · Bei Nässe/Eis/Treppen Tempo raus. Kein Zeitdruck, kein Ego.",
+  },
+  {
     key: "luisenturm-2027", name: "Luisenturmlauf Borgholzhausen", date: "2027-03-07", start_time: null, distance_km: 21.1, gain_m: null, loss_m: null,
     lat: 52.1026, lon: 8.305, settings: { aidStations: true },
     notes: "Trail-&-Road-Cup #6 · Rundkurs über den Luisenturm (Straße + Waldwege), Start/Ziel Ravensberger Stadion · Startzeit folgt",

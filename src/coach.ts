@@ -92,6 +92,7 @@ export const MERLIN_RACES: SeasonRace[] = [
   { key: "djk-gt-2026", name: "DJK Halbmarathon Gütersloh", date: "2026-10-25", detail: "21,1 km Straße, flach · Trail-&-Road-Cup #4 · Ziel 1:32:30", primary: false },
   { key: "xmas-cross-2026", name: "Weihnachts-Crosslauf Borgholzhausen", date: "2026-12-13", detail: "16 km Cross, hügelig · Cup #5 · Trainingswettkampf", primary: false },
   { key: "lipperreihe-2026", name: "Weihnachtslauf Lipperreihe", date: "2026-12-20", detail: "10 km · Oerlinghausen · 10-km-Test", primary: false },
+  { key: "hermann-ultra-2026", name: "Hermann Ultra (Run & Hike)", date: "2026-12-28", detail: "62,6 km · +1.023 Hm · Sparrenburg ↔ Hermann · mit Freunden, kein Zeitdruck", primary: false },
   { key: "luisenturm-2027", name: "Luisenturmlauf Borgholzhausen", date: "2027-03-07", detail: "21,1 km Straße/Wald über den Luisenturm · Cup #6 · Formtest", primary: false },
   { key: "hermann", name: "Hermannslauf", date: "2027-04-25", detail: "31,1 km Trail · +510/−710 Hm · Ziel 2:20:00 · Cup-Finale", primary: true },
   { key: "rennsteig", name: "Rennsteiglauf Supermarathon", date: "2027-05-22", detail: "73,9 km · gut ins Ziel kommen", primary: false },
@@ -108,7 +109,7 @@ export const PHASES: Record<PhaseKey, { name: string; color: string; tid: [numbe
   specific: { name: "Spezifisch",     color: "#f5a524", tid: [80, 10, 10], focus: "Hermannslauf-spezifisch: Hügel, Bergab, Renntempo-Abschnitte, Trail-Longruns" },
   taper:    { name: "Tapering",       color: "#b48cff", tid: [80, 5, 15],  focus: "Umfang −30–40 %, Intensität halten" },
   race:     { name: "Rennwoche",      color: "#ff6b6b", tid: [85, 5, 10],  focus: "Frisch an den Start" },
-  recover:  { name: "Erholung",       color: "#8a93a3", tid: [95, 5, 0],   focus: "Regeneration nach dem Hermannslauf" },
+  recover:  { name: "Erholung",       color: "#8a93a3", tid: [95, 5, 0],   focus: "Regeneration nach dem Rennen" },
   ultra:    { name: "Rennsteig",      color: "#7d8cff", tid: [90, 7, 3],   focus: "Lange Läufe, Back-to-back, Verpflegung testen" },
 };
 
@@ -141,8 +142,9 @@ export const MERLIN_SEASON: PlanWeek[] = [
     { name: "Weihnachts-Crosslauf Borgholzhausen", km: 16, notes: "Cup #5 · 2 Runden über den Barenberg, Matsch möglich – Trailschuhe. Als harter Trainingslauf, nicht volle Pulle." }),
   W("2026-12-14", "build", 44, 18, false, "Aufbau mit 10-km-Test am Sonntag",
     { name: "Weihnachtslauf Lipperreihe", km: 10, notes: "Heimrennen in Oerlinghausen · 10-km-Test eine Woche nach dem Crosslauf: zügig, aber kontrolliert (Ziel ~40–41 min). Danach 20–30 min auslaufen." }),
-  W("2026-12-21", "build", 40, 18, false, "Weihnachten – flexibel"),
-  W("2026-12-28", "build", 48, 21),
+  W("2026-12-21", "build", 30, 16, true, "Weihnachten locker – Mo 28.12. Hermann Ultra mit Freunden",
+    { name: "Hermann Ultra (Run & Hike)", km: 62.6, day: 7, notes: "Sparrenburg → Hermann → Sparrenburg, +1.023 Hm, gemeinsam mit Freunden. Laufen 6:30–7:00/km (Z1–2), Anstiege früh gehen, Z4–5 vermeiden. 60–80 g KH/h, 400–600 ml/h. Kein Zeitdruck, kein Ego." }),
+  W("2026-12-28", "recover", 20, 12, true, "Erholung nach dem Hermann Ultra – nur locker"),
   W("2027-01-04", "build", 36, 16, true),
   W("2027-01-11", "build", 50, 22),
   W("2027-01-18", "build", 52, 23),
@@ -352,7 +354,7 @@ export function proposeWeek(baseWeek: PlanWeek, s: CoachSettings, factor = 1): P
 
   // Rolle (Zwift): Mo abends + Do Mittagspause, je 60 min locker – Grundlage ohne Laufbelastung
   if (style.roller) {
-    out.push(rollerRide(d(0), "abends"));
+    if (phase !== "recover") out.push(rollerRide(d(0), "abends")); // Montag nach dem Rennen frei
     if (phase !== "taper") out.push(rollerRide(d(3), "Mittagspause"));
   }
 
