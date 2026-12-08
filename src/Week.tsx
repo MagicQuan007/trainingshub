@@ -61,7 +61,8 @@ export default function Week({ refreshKey, onGoRace }: { refreshKey: number; onG
   const doneByDay = (d: string) => done.filter((a) => (a.start_date_local ?? a.start_date).slice(0, 10) === d);
   const plannedByDay = (d: string) => planned.filter((w) => w.date === d);
 
-  const plannedKm = planned.reduce((s, w) => s + (w.planned_distance_m ?? 0), 0);
+  // Nur Lauf-Einheiten zählen, damit "Geplant" mit "Gelaufen" vergleichbar ist (Rad-km nicht mitrechnen).
+  const plannedKm = planned.filter((w) => isRun(w.sport)).reduce((s, w) => s + (w.planned_distance_m ?? 0), 0);
   const plannedTime = planned.reduce((s, w) => s + (w.planned_duration_s ?? 0), 0);
   const doneRunKm = done
     .filter((a) => isRun(a.type) && (a.start_date_local ?? a.start_date).slice(0, 10) >= from && (a.start_date_local ?? a.start_date).slice(0, 10) <= to)
