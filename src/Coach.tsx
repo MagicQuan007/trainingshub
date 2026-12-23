@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ACTIVE } from "./profile";
 import { callFunction, supabase } from "./supabase";
 import { addDays, isoWeek, parseYmd, ymd } from "./dates";
 import { duration, km } from "./format";
@@ -235,6 +236,25 @@ export default function Coach({ refreshKey }: { refreshKey: number }) {
               ))}
             </tbody>
           </table>
+        )}
+        {ACTIVE.watchZones && !editZones && (
+          <>
+            <h3 className="small" style={{ marginTop: 16 }}>Bereiche auf der Uhr (Garmin, {ACTIVE.watchZones.basis} {ACTIVE.watchZones.hrMax})</h3>
+            <table className="zones">
+              <thead><tr><th>Garmin</th><th>Puls</th><th>im Hub</th></tr></thead>
+              <tbody>
+                {ACTIVE.watchZones.zones.map((z) => {
+                  const hrMax = ACTIVE.watchZones!.hrMax;
+                  const from = Math.round((hrMax * z.fromPct) / 100);
+                  const to = Math.round((hrMax * z.toPct) / 100);
+                  const zoneOf = (hr: number) => (hr < settings.lt1Hr ? "Z1" : hr < settings.lt2Hr ? "Z2" : "Z3");
+                  const a = zoneOf(from), b = zoneOf(to);
+                  const hub = a === b ? a : `${a} bis ${a === "Z1" ? settings.lt1Hr - 1 : settings.lt2Hr - 1}, darüber ${b}`;
+                  return <tr key={z.name}><td>{z.name}</td><td className="mono">{from}–{to}</td><td className="muted">{hub}</td></tr>;
+                })}
+              </tbody>
+            </table>
+          </>
         )}
         <p className="muted small">
           Startwerte aus Garmin (Laktatschwelle {settings.lt2Hr} bpm, Prognose 5 km/HM). LT1 ist geschätzt – genauer wird es mit einem Leistungstest
