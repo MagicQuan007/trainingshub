@@ -52,30 +52,31 @@ const MERLIN: AthleteProfile = {
 const HERMANN_TARGET_S = 2 * 3600 + 45 * 60; // Ø 5:18/km auf 31,1 km Trail
 
 /**
- * Ausgangslage 25–40 km/Woche. 3:1-Rhythmus, +2–3 km/Woche, Peak ≈ 50 km,
- * längster Lauf 26 km vier Wochen vor dem Rennen, 2 Wochen Tapering.
+ * Ausgangslage 25–40 km/Woche, Wiedereinstieg ab 28.12. mit 24 km. 3:1-Rhythmus, Peak ≈ 48 km,
+ * längster Lauf 25 km vier Wochen vor dem Rennen, 2 Wochen Tapering.
  */
 const PARTNER_SEASON: PlanWeek[] = [
   W("2026-11-30", "base", 28, 12, true, "Einstieg in den Plan: alles locker, Zonen aus Garmin prüfen"),
   W("2026-12-07", "base", 30, 13),
   W("2026-12-14", "base", 32, 14),
   W("2026-12-21", "base", 26, 12, true, "Weihnachten – flexibel"),
-  W("2026-12-28", "base", 33, 15),
-  W("2027-01-04", "base", 35, 16),
-  W("2027-01-11", "base", 28, 13, true),
-  W("2027-01-18", "build", 38, 17),
-  W("2027-01-25", "build", 40, 18),
-  W("2027-02-01", "build", 42, 19),
-  W("2027-02-08", "build", 33, 14, true),
-  W("2027-02-15", "specific", 43, 20),
-  W("2027-02-22", "specific", 45, 21),
-  W("2027-03-01", "specific", 46, 22, false, "Long Run auf dem Hermannsweg"),
-  W("2027-03-08", "specific", 35, 16, true),
-  W("2027-03-15", "specific", 47, 23, false, "Langer Lauf mit Höhenmetern auf dem Hermannsweg"),
-  W("2027-03-22", "specific", 49, 24, false, "Generalprobe: Longrun mit Renntempo-Blöcken"),
-  W("2027-03-29", "specific", 50, 26, false, "Spitzenwoche: längster Lauf vor dem Rennen"),
-  W("2027-04-05", "specific", 36, 16, true),
-  W("2027-04-12", "taper", 34, 16),
+  // Neu aufgesetzt 23.12.2026: KW 51/52 fast ohne Lauftraining (CTL 16) → Wiedereinstieg, dann +~10 %/Woche
+  W("2026-12-28", "base", 24, 12, true, "Wiedereinstieg nach der Pause: alles locker, Puls B1–B2"),
+  W("2027-01-04", "base", 28, 13),
+  W("2027-01-11", "base", 22, 11, true),
+  W("2027-01-18", "base", 30, 14),
+  W("2027-01-25", "build", 33, 15),
+  W("2027-02-01", "build", 36, 16),
+  W("2027-02-08", "build", 28, 13, true),
+  W("2027-02-15", "specific", 39, 18),
+  W("2027-02-22", "specific", 42, 20),
+  W("2027-03-01", "specific", 44, 21, false, "Long Run auf dem Hermannsweg"),
+  W("2027-03-08", "specific", 34, 15, true),
+  W("2027-03-15", "specific", 46, 23, false, "Langer Lauf mit Höhenmetern auf dem Hermannsweg"),
+  W("2027-03-22", "specific", 48, 24, false, "Generalprobe: Longrun mit Renntempo-Blöcken"),
+  W("2027-03-29", "specific", 48, 25, false, "Spitzenwoche: längster Lauf vor dem Rennen"),
+  W("2027-04-05", "specific", 35, 16, true),
+  W("2027-04-12", "taper", 32, 16),
   W("2027-04-19", "race", 20, 31, false, "So: Hermannslauf"),
   W("2027-04-26", "recover", 16, 8, true),
 ];
@@ -101,7 +102,7 @@ const PARTNER: AthleteProfile = {
     strengthPerWeek: 2,
     goalRace: { name: "Hermannslauf", targetLabel: "2:45:00", targetS: HERMANN_TARGET_S, paceFrom: "5:30", paceTo: "5:10", trailPaceLabel: "5:20" },
     raceBlockMinLongKm: 22,
-    secondQualityMinKm: 36, // darunter: 1 Qualitätseinheit + langer Lauf, Rest locker
+    secondQualityMinKm: 99, // nur 1 harte Einheit (Di Bahn) – Sa ist kein Lauftag; Renntempo über Long-Run-Blöcke
     trackReps: 6,
     easyMinKm: 4,
     easySkipBelowKm: 3,
