@@ -10,7 +10,7 @@ import { MERLIN_YEAR_GOALS, setYearGoals, type YearGoal } from "./yearGoal";
 export type ProfileKey = "merlin" | "partner";
 
 /** HF-Bereiche, wie sie auf der Garmin-Uhr eingestellt sind (nur Anzeige, zum Wiederfinden) */
-export type WatchZones = { basis: string; hrMax: number; zones: { name: string; fromPct: number; toPct: number }[] };
+export type WatchZones = { basis: string; /** Bezugswert in bpm (HFmax oder LSHF) */ ref: number; zones: { name: string; fromPct: number; toPct: number }[] };
 
 export type AthleteProfile = {
   watchZones?: WatchZones;
@@ -85,9 +85,9 @@ const PARTNER: AthleteProfile = {
   races: [
     { key: "hermann", name: "Hermannslauf", date: "2027-04-25", detail: "31,1 km Trail · +510/−710 Hm · Ziel 2:45:00", primary: true },
   ],
-  // Garmin (Dez. 2026): HFmax 191, LSHF 183, Ruhe-HF 71. LT1 = Obergrenze Garmin-Bereich 2 (88 % HFmax)
+  // Garmin (23.12.2026): HFmax 191, LSHF 183, Ruhe-HF 71, Bereiche nach % LSHF. LT1 = Beginn Garmin-Bereich 3 (89 % LSHF)
   settings: {
-    lt1Hr: 170,
+    lt1Hr: 163,
     lt2Hr: 183,
     lt1Pace: 355, // 5:55
     lt2Pace: 305, // 5:05
@@ -113,14 +113,14 @@ const PARTNER: AthleteProfile = {
   yearGoals: [],
   fuelChips: [{ label: "Hermannslauf 2:45", minutes: 165 }],
   watchZones: {
-    basis: "% max. HF",
-    hrMax: 191,
+    basis: "% LSHF",
+    ref: 183,
     zones: [
       { name: "B1 Warm up", fromPct: 64, toPct: 84 },
       { name: "B2 Leicht", fromPct: 85, toPct: 88 },
       { name: "B3 Moderat", fromPct: 89, toPct: 93 },
       { name: "B4 Intensiv", fromPct: 94, toPct: 98 },
-      { name: "B5 Maximal", fromPct: 99, toPct: 100 },
+      { name: "B5 Maximal", fromPct: 99, toPct: 104 },
     ],
   },
   detox: false,

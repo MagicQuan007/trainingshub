@@ -239,14 +239,14 @@ export default function Coach({ refreshKey }: { refreshKey: number }) {
         )}
         {ACTIVE.watchZones && !editZones && (
           <>
-            <h3 className="small" style={{ marginTop: 16 }}>Bereiche auf der Uhr (Garmin, {ACTIVE.watchZones.basis} {ACTIVE.watchZones.hrMax})</h3>
+            <h3 className="small" style={{ marginTop: 16 }}>Bereiche auf der Uhr (Garmin, {ACTIVE.watchZones.basis} {ACTIVE.watchZones.ref})</h3>
             <table className="zones">
               <thead><tr><th>Garmin</th><th>Puls</th><th>im Hub</th></tr></thead>
               <tbody>
                 {ACTIVE.watchZones.zones.map((z) => {
-                  const hrMax = ACTIVE.watchZones!.hrMax;
-                  const from = Math.round((hrMax * z.fromPct) / 100);
-                  const to = Math.round((hrMax * z.toPct) / 100);
+                  const ref = ACTIVE.watchZones!.ref;
+                  const from = Math.round((ref * z.fromPct) / 100);
+                  const to = Math.round((ref * z.toPct) / 100);
                   const zoneOf = (hr: number) => (hr < settings.lt1Hr ? "Z1" : hr < settings.lt2Hr ? "Z2" : "Z3");
                   const a = zoneOf(from), b = zoneOf(to);
                   const hub = a === b ? a : `${a} bis ${a === "Z1" ? settings.lt1Hr - 1 : settings.lt2Hr - 1}, darüber ${b}`;
